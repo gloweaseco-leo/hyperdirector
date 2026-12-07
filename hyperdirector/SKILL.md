@@ -15,6 +15,8 @@ description: >-
 
 Hermes video director enhancement pack. HyperFrames is the render engine. HyperDirector is the director workflow layer above it.
 
+**Runtime baseline (P0 candidate):** Read `docs/runtime-baseline.md` before any HyperFrames invocation. Use the pinned local runner from the video project directory instead of floating npx. Installation is explicit; never install or update tools during detection. Older examples are historical until migrated.
+
 **Reference files:**
 - Capability rules → `CAPABILITY_BOUNDARY.md`
 - Upstream principles → `upstream/hyperframes-principles.md`
@@ -60,14 +62,15 @@ Step 5 — HTML Composition  (→ index.html)
   Timeline must be paused. Key must match data-composition-id.
 
 Step 6 — QA Fix Loop  (→ lint output)
-  Run: npx hyperframes lint
-  Run: npx hyperframes validate  (if lint passes)
+  From the video project directory, run the installed pack's scripts/run-hyperframes.js with Node: lint (iteration), then check (required browser gate).
+  Read actual JSON; browserSkipped or non-passing check blocks rendering.
   On failure: apply fix from rules/common-errors-fix.md. Retry max 3 times.
   On 3rd failure: halt, output unresolved error to user.
 
 Step 7 — Render (if HyperFrames CLI available)
-  Draft: npx hyperframes render --quality draft --output output/<slug>/draft.mp4
-  Final (after user confirms draft): npx hyperframes render --quality high --output output/<slug>/final.mp4
+  From output/<slug>/, run the installed pack's scripts/run-hyperframes.js with Node: render draft.
+  Final (after user confirms draft): render final.
+  The runner rechecks before rendering and refuses to overwrite an existing output. File presence is not decoded-media or creative acceptance.
   If CLI not available: skip render, note in render-report.md.
 
 Step 8 — Render Report  (→ render-report.md)
@@ -136,7 +139,7 @@ When user requests changes to an existing project:
 1. Locate affected scene(s) in storyboard.json by scene id.
 2. Locate corresponding HTML elements by id attribute.
 3. Apply surgical edits — do not regenerate the entire file.
-4. Re-run lint on modified file.
+4. Re-run the pinned runner's lint on the modified project; run check before rendering.
 5. Update storyboard.json in sync with any structural HTML changes.
 6. Output edit-instructions.md describing what changed and why.
 
@@ -146,13 +149,13 @@ When user requests changes to an existing project:
 
 | Dependency | Required for | Check command |
 |---|---|---|
-| Node.js >= 22 | HyperFrames CLI | `node --version` |
-| HyperFrames CLI | lint / preview / render | `npx hyperframes --version` |
+| Node.js >= 22.19.0 | HyperFrames candidate CLI | `node --version` |
+| HyperFrames CLI 0.10.18 | lint / check / snapshot / render | runner `doctor` |
 | FFmpeg | video encoding | `ffmpeg -version` |
-| Chromium | frame capture (auto-managed by HyperFrames) | `npx hyperframes doctor` |
+| Chromium | frame capture | runner `doctor` (JSON gate) |
 
 If environment check fails: generate source files only, note render as NOT EXECUTED in report.
-To run full check: `node scripts/check-env.js`
+To run full check: from the video project directory, `node <absolute-pack-path>/scripts/check-env.js`.
 
 ---
 

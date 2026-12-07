@@ -1,5 +1,7 @@
 # HyperDirector
 
+> P0 候选运行基线：HyperFrames 0.10.18、Node.js ≥22.19.0；安装和运行请先阅读[新版运行规范](./hyperdirector/docs/runtime-baseline.md)，旧版 npx 示例不作为当前执行指令。尚未完成真实渲染验收。
+
 > 面向 Hermes 的结构化视频导演 Skill Pack，底层渲染由 [HyperFrames](https://github.com/heygen-com/hyperframes) 完成。  
 > English → [README.md](./README.md)
 

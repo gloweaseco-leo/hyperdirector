@@ -174,6 +174,7 @@ async function prepare(source,dest,cacheDir){
     if(synth){input=path.join(work,'voice.wav');command('espeak-ng',['-v',synth.voice,'-s',String(synth.rate),'-w',input,'--stdin'],work,synth.text);}
     command('ffmpeg',['-nostdin','-v','error','-i',input,'-map','0:a:0','-vn','-ac','2','-ar','48000','-c:a','pcm_s16le',target],work);
     if(sourceFile)must(sha(fs.readFileSync(sourceFile))===desc.source_sha256,'source changed during preparation');
+    if(synth)fs.rmSync(input,{force:true});
    });
    state.jobs.push({id,key,sha256:a.sha256,duration_ms:a.duration_ms,cache_hit:a.cache_hit});save();return a;
   }

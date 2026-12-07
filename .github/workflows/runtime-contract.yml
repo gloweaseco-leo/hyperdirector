@@ -64,10 +64,19 @@ jobs:
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           fi
           fc-match 'Noto Sans CJK SC'
+      - name: Provision standard offline voice fixture
+        run: |
+          if ! command -v espeak-ng >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends espeak-ng
+          fi
+          espeak-ng --version
       - name: Real browser, render, decode and legacy lint
         run: node hyperdirector/tests/engine-smoke.js "$RUNNER_TEMP/hd-engine-evidence"
       - name: B2 actual compiled pilot render and decode
         run: node hyperdirector/tests/director-pilot-smoke.js "$RUNNER_TEMP/hd-pilot-evidence"
+      - name: C real bilingual audio, captions, local retry and render
+        run: node hyperdirector/tests/audio-pilot-smoke.js "$RUNNER_TEMP/hd-audio-evidence"
       - name: Legacy starter migration and browser check
         if: always()
         run: node hyperdirector/tests/legacy-starter-smoke.js "$RUNNER_TEMP/hd-legacy-evidence"
@@ -91,4 +100,11 @@ jobs:
         with:
           name: hd-legacy-evidence
           path: ${{ runner.temp }}/hd-legacy-evidence/
+          retention-days: 14
+      - name: Retain C audio pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-audio-evidence
+          path: ${{ runner.temp }}/hd-audio-evidence/
           retention-days: 14

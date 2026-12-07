@@ -78,7 +78,7 @@ function samplePlan(s,captions){
 function write(dir,ref,data){safeRef(ref);const target=path.join(dir,ref);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,data,{flag:'wx'});return target;}
 function jwrite(dir,ref,obj){return write(dir,ref,JSON.stringify(obj,null,2)+'\n');}
 function template(packet,hash){
- return {schema_version:1,packet_sha256:hash,video_sha256:packet.video.sha256,reviewer:'',reviewed_at:'',dimensions:Object.fromEntries(dimensions.map(d=>[d,{status:'pending',observation:'',evidence:[]}])) ,shots:packet.shots.map(s=>({shot_id:s.shot_id,status:'pending',observation:'',evidence:[]})),warning_dispositions:packet.warnings.map(w=>({id:w.id,decision:'pending',rationale:''})),issues:[]};
+ return {schema_version:1,packet_sha256:hash,video_sha256:packet.video.sha256,reviewer:'',reviewer_kind:'pending',reviewed_at:'',watched_full_video:false,checked_declared_evidence:false,dimensions:Object.fromEntries(dimensions.map(d=>[d,{status:'pending',observation:'',evidence:[]}])) ,shots:packet.shots.map(s=>({shot_id:s.shot_id,status:'pending',observation:'',evidence:[]})),warning_dispositions:packet.warnings.map(w=>({id:w.id,decision:'pending',rationale:''})),issues:[]};
 }
 function collect(build,kind,reviewDir){
  const r=verifyRender(build,kind),{root,snapshot:s,proof}=r;
@@ -92,6 +92,8 @@ function collect(build,kind,reviewDir){
   const add=(ref,actual)=>{files[ref]=hashFile(actual);};
   add('pre-render-check.json',jwrite(dest,'pre-render-check.json',proof.check));
   add('media-probe.json',jwrite(dest,'media-probe.json',media));
+  const project=readJSON(root,'director-project.json');
+  add('director-context.json',jwrite(dest,'director-context.json',{project_id:project.project_id,goal:project.goal,storyboard:fs.readFileSync(local(root,'STORYBOARD.md'),'utf8'),brand:project.brand,assets:project.assets,claims:project.claims,voice_profiles:s.has_audio?readJSON(root,'audio-plan.json').voice_profiles:[],limitations:'Declared project context; reviewer must inspect underlying real evidence, licenses and consent separately.'}));
   for(const f of samples){
    const target=path.join(dest,f.path);fs.mkdirSync(path.dirname(target),{recursive:true});
    command('ffmpeg',['-v','error','-ss',String(f.time_ms/1000),'-i',r.file,'-map','0:v:0','-frames:v','1',target],root);
@@ -129,7 +131,7 @@ function indexed(list,key,expected,label){
 }
 function evaluate(packet,packetHash,review){
  must(obj(review)&&review.schema_version===1&&review.packet_sha256===packetHash&&review.video_sha256===packet.video.sha256,'review is stale or for another video');
- must(str(review.reviewer)&&str(review.reviewed_at)&&Number.isFinite(Date.parse(review.reviewed_at)),'reviewer and date required');
+ must(str(review.reviewer)&&['human','agent','fixture'].includes(review.reviewer_kind)&&str(review.reviewed_at)&&Number.isFinite(Date.parse(review.reviewed_at)),'reviewer kind and date required');
  const evidence=new Set(Object.keys(packet.files)),blockers=[],repairs=[];
  const refs=(list,label,allowed=evidence)=>{
   must(Array.isArray(list)&&list.length>0&&list.every(ref=>allowed.has(ref)),label+' requires valid evidence reference');
@@ -142,6 +144,9 @@ function evaluate(packet,packetHash,review){
    must(str(x.observation),'review observation required: '+d);
    if(x.status==='pass'){
     refs(x.evidence,d);
+    if(d==='narrative_business'||d==='visual_motion_brand')must(review.watched_full_video===true,'full video viewing attestation required');
+    if(d==='narrative_business'||d==='facts_rights')must(x.evidence.includes('director-context.json'),'director context evidence required: '+d);
+    if(d==='facts_rights')must(review.checked_declared_evidence===true,'actual fact/rights evidence review attestation required');
     if(d==='audio_listening'&&packet.media.audio)must(x.evidence.includes('audio-mix.wav')&&x.listened_to_full_mix===true,'actual listening attestation required');
     if(d==='captions_language'&&Object.hasOwn(packet.files,'captions.srt'))must(x.evidence.includes('captions.srt'),'subtitle file must be reviewed');
    }
@@ -174,7 +179,7 @@ function evaluate(packet,packetHash,review){
   if(i.status==='accepted')must(str(i.rationale),'accepted issue needs rationale');
   else {repairs.push({source:'review',...i});if(i.priority!=='P2')blockers.push(i.priority+' '+i.id);}
  }
- return {status:blockers.length?'review_blocked':packet.kind==='final'?'ready_for_owner_approval':'draft_review_passed',blockers,repair_tasks:repairs,limitations:['Review and approval declarations are not identity authentication','No semantic or listening review is inferred from automated checks','Repairs require a new build/render and fresh review']};
+ return {status:blockers.length?'review_blocked':review.reviewer_kind==='fixture'?(packet.kind==='final'?'fixture_ready_for_test_package':'fixture_draft_review_passed'):(packet.kind==='final'?'ready_for_owner_approval':'draft_review_passed'),blockers,repair_tasks:repairs,limitations:['Review and approval declarations are not identity authentication','No semantic or listening review is inferred from automated checks','Repairs require a new build/render and fresh review']};
 }
 function assess(build,reviewDir,decisions){
  const x=loadPacket(build,reviewDir);
@@ -189,8 +194,7 @@ function approvalOK(approval,packet,packetHash,reviewHash,fixture){
 function pack(build,reviewDir,decisions,authorization,dest,fixture=false){
  const x=loadPacket(build,reviewDir),reviewBytes=fs.readFileSync(decisions),approvalBytes=fs.readFileSync(authorization);
  const evaluation=evaluate(x.packet,x.packet_sha256,JSON.parse(reviewBytes.toString('utf8')));
- must(x.packet.kind==='final'&&evaluation.status==='ready_for_owner_approval','final render and complete nonblocking review required');
- if(!fixture)must(!/\b(?:fixture|simulated)\b/i.test(JSON.parse(reviewBytes.toString('utf8')).reviewer),'test fixture review cannot authorize delivery scope');
+ must(x.packet.kind==='final'&&evaluation.status===(fixture?'fixture_ready_for_test_package':'ready_for_owner_approval'),'final render and complete review in the requested scope required');
  approvalOK(JSON.parse(approvalBytes.toString('utf8')),x.packet,x.packet_sha256,sha(reviewBytes),fixture);
  const out=fresh(dest,[x.r.root,x.dir]);fs.mkdirSync(out);
  const files=Object.create(null);
@@ -209,7 +213,7 @@ function pack(build,reviewDir,decisions,authorization,dest,fixture=false){
   // Detect source/evidence changes during copying, then bind the actual copied bytes.
   const again=loadPacket(build,reviewDir);
   must(again.packet_sha256===x.packet_sha256&&again.r.proof_sha256===x.r.proof_sha256,'review/build changed during packaging');
-  must(files['final.mp4']===x.packet.video.sha256,'copied video hash mismatch');
+  must(files['final.mp4']===x.packet.video.sha256&&files['review/review-packet.json']===x.packet_sha256&&files['review/final.render-proof.json']===x.r.proof_sha256,'copied video/review proof hash mismatch');
   for(const [ref,h] of Object.entries(x.r.snapshot.files))must(files['project/'+ref]===h,'copied project changed');
   for(const [ref,h] of Object.entries(x.packet.files))must(files['review/'+ref]===h,'copied evidence changed');
   const receipt={schema_version:1,status:fixture?'fixture_package_only':'approved_local_package',video_sha256:x.packet.video.sha256,build_sha256:x.packet.build_sha256,packet_sha256:x.packet_sha256,files};
@@ -219,6 +223,7 @@ function pack(build,reviewDir,decisions,authorization,dest,fixture=false){
 function verifyPackage(dir){
  const root=fs.realpathSync(dir),r=readJSON(root,'delivery-receipt.json');
  must(r.schema_version===1&&['fixture_package_only','approved_local_package'].includes(r.status)&&r.files?.['final.mp4']===r.video_sha256,'invalid delivery receipt');
+ for(const ref of ['project/index.html','project/STORYBOARD.md','project/director-project.json','project/compile-receipt.json','review/final.render-proof.json','review/review-packet.json','review/decisions.json','review/owner-approval.json','render-report.md'])must(Object.hasOwn(r.files,ref),'missing package file: '+ref);
  verifiedFiles(root,r.files);return r;
 }
 function impact(before,after){

@@ -1,8 +1,8 @@
 'use strict';
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {evaluate,approvalOK,samplePlan,locate,dimensions}=require('../scripts/review-delivery.js');
-const packet={kind:'final',video:{sha256:'video'},media:{duration_seconds:4,audio:{channels:2}},shots:[{shot_id:'shot-a',start_ms:0,end_ms:4000,src:'compositions/shot-a.html',frames:[{path:'frames/shot-a-01.png'}]}],warnings:[{id:'lint-1',code:'font_face_local_only',shot_id:null}],files:{'frames/shot-a-01.png':'hash','audio-mix.wav':'hash','captions.srt':'hash'}};
-function review(){return {schema_version:1,packet_sha256:'packet',video_sha256:'video',reviewer:'TEST fixture',reviewed_at:'2026-12-07T00:00:00Z',dimensions:Object.fromEntries(dimensions.map(d=>[d,{status:'pass',observation:'Fixture observation only',evidence:[d==='audio_listening'?'audio-mix.wav':d==='captions_language'?'captions.srt':'frames/shot-a-01.png'],...(d==='audio_listening'?{listened_to_full_mix:true}:{})}])),shots:[{shot_id:'shot-a',status:'pass',observation:'Fixture observation',evidence:['frames/shot-a-01.png']}],warning_dispositions:[{id:'lint-1',decision:'accept',rationale:'Fixture only'}],issues:[]};}
+const packet={kind:'final',video:{sha256:'video'},media:{duration_seconds:4,audio:{channels:2}},shots:[{shot_id:'shot-a',start_ms:0,end_ms:4000,src:'compositions/shot-a.html',frames:[{path:'frames/shot-a-01.png'}]}],warnings:[{id:'lint-1',code:'font_face_local_only',shot_id:null}],files:{'frames/shot-a-01.png':'hash','audio-mix.wav':'hash','captions.srt':'hash','director-context.json':'hash'}};
+function review(){return {schema_version:1,packet_sha256:'packet',video_sha256:'video',reviewer:'TEST fixture',reviewer_kind:'human',watched_full_video:true,checked_declared_evidence:true,reviewed_at:'2026-12-07T00:00:00Z',dimensions:Object.fromEntries(dimensions.map(d=>[d,{status:'pass',observation:'Fixture observation only',evidence:[d==='audio_listening'?'audio-mix.wav':d==='captions_language'?'captions.srt':(d==='narrative_business'||d==='facts_rights')?'director-context.json':'frames/shot-a-01.png'],...(d==='audio_listening'?{listened_to_full_mix:true}:{})}])),shots:[{shot_id:'shot-a',status:'pass',observation:'Fixture observation',evidence:['frames/shot-a-01.png']}],warning_dispositions:[{id:'lint-1',decision:'accept',rationale:'Fixture only'}],issues:[]};}
 test('all dimensions, shot and warning dispositions required; review is not owner approval',()=>{
  assert.equal(evaluate(packet,'packet',review()).status,'ready_for_owner_approval');
  const r=review();r.dimensions.audio_listening.listened_to_full_mix=false;assert.throws(()=>evaluate(packet,'packet',r),/listening/);
@@ -32,4 +32,11 @@ test('frame evidence covers actual shot and caption time; locator favors source 
  const f=samplePlan(s,[{shot_id:'shot-b',start_ms:2100,end_ms:2500}]);assert.ok(f.some(x=>x.shot_id==='shot-b'&&x.time_ms===2300));
  assert.equal(locate({sourceFile:'/work/compositions/shot-b.html',time:0},'lint',s.shots),'shot-b');
  assert.equal(locate({time:2.1},'layout',s.shots),'shot-b');assert.equal(locate({time:0},'lint',s.shots),null);
+});
+
+test('fixture assessment is never ready for real owner approval; actual context and viewing required',()=>{
+ const r=review();r.reviewer_kind='fixture';assert.equal(evaluate(packet,'packet',r).status,'fixture_ready_for_test_package');
+ r.reviewer_kind='human';r.watched_full_video=false;assert.throws(()=>evaluate(packet,'packet',r),/viewing/);
+ r.watched_full_video=true;r.checked_declared_evidence=false;assert.throws(()=>evaluate(packet,'packet',r),/fact\/rights/);
+ r.checked_declared_evidence=true;r.dimensions.facts_rights.evidence=['frames/shot-a-01.png'];assert.throws(()=>evaluate(packet,'packet',r),/context evidence/);
 });

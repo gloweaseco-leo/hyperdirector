@@ -22,9 +22,10 @@ function syntheticDecisions(dir){
  // This is NOT a real creative, listening, rights or owner assessment.
  template.reviewer='CI TEST FIXTURE — simulated decision, not actual review';
  template.reviewed_at='2026-12-07T00:00:00Z';
+ template.reviewer_kind='fixture';template.watched_full_video=true;template.checked_declared_evidence=true;
  const firstFrame=packet.shots[0].frames[0].path;
  for(const d of D.dimensions){
-  const ref=d==='audio_listening'?'audio-mix.wav':d==='captions_language'?'captions.srt':firstFrame;
+  const ref=d==='audio_listening'?'audio-mix.wav':d==='captions_language'?'captions.srt':(d==='narrative_business'||d==='facts_rights')?'director-context.json':firstFrame;
   if(!Object.hasOwn(packet.files,ref))template.dimensions[d]={status:'not_applicable',observation:'CI simulation only',evidence:[]};
   else template.dimensions[d]={status:'pass',observation:'CI SIMULATED TEST ONLY; no actual creative/listening approval',evidence:[ref],...(d==='audio_listening'?{listened_to_full_mix:true}:{})};
  }
@@ -48,7 +49,7 @@ try{
  const delta=D.impact(first,revision);save('declared-impact.json',delta);
  assert.deepEqual(delta.changed,['shot-open']);assert.deepEqual(delta.unchanged_declared,['shot-explain','shot-close']);evidence.impact=delta;
  const old=syntheticDecisions(oldReview),oldFile=save('fixture-old-decisions.json',old);
- assert.equal(D.assess(first,oldReview,oldFile).status,'draft_review_passed');
+ assert.equal(D.assess(first,oldReview,oldFile).status,'fixture_draft_review_passed');
  assert.throws(()=>D.assess(revision,newReview,oldFile),/stale/);
  assert.throws(()=>D.assess(revision,oldReview,oldFile),/no longer matches/);
  const beforeApproval=save('fixture-draft-approval.json',fixtureApproval(oldReview,oldFile));
@@ -73,7 +74,7 @@ try{
  const finalDir=path.join(root,'final-review'),final=D.collect(revision,'final',finalDir);
  const dFile=save('fixture-final-decisions.json',syntheticDecisions(finalDir));
  const auth=fixtureApproval(finalDir,dFile),authFile=save('fixture-final-approval.json',auth);
- assert.throws(()=>D.pack(revision,finalDir,dFile,authFile,path.join(root,'must-not-real-deliver'),false),/scope|fixture/);
+ assert.throws(()=>D.pack(revision,finalDir,dFile,authFile,path.join(root,'must-not-real-deliver'),false),/scope|fixture|requested scope/);
  const wrong=save('fixture-stale-approval.json',{...auth,review_sha256:'wrong'});
  assert.throws(()=>D.pack(revision,finalDir,dFile,wrong,path.join(root,'must-not-stale-deliver'),true),/stale/);
  const bundle=path.join(root,'fixture-delivery');

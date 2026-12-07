@@ -190,6 +190,7 @@ function pack(build,reviewDir,decisions,authorization,dest,fixture=false){
  const x=loadPacket(build,reviewDir),reviewBytes=fs.readFileSync(decisions),approvalBytes=fs.readFileSync(authorization);
  const evaluation=evaluate(x.packet,x.packet_sha256,JSON.parse(reviewBytes.toString('utf8')));
  must(x.packet.kind==='final'&&evaluation.status==='ready_for_owner_approval','final render and complete nonblocking review required');
+ if(!fixture)must(!/\b(?:fixture|simulated)\b/i.test(JSON.parse(reviewBytes.toString('utf8')).reviewer),'test fixture review cannot authorize delivery scope');
  approvalOK(JSON.parse(approvalBytes.toString('utf8')),x.packet,x.packet_sha256,sha(reviewBytes),fixture);
  const out=fresh(dest,[x.r.root,x.dir]);fs.mkdirSync(out);
  const files=Object.create(null);
@@ -227,14 +228,17 @@ function impact(before,after){
   const s=M.snapshotBuild(root),p=readJSON(root,'director-project.json');
   const n=s.has_audio?readJSON(root,'audio-manifest.json').segments:[],c=s.has_audio?readJSON(root,'caption-timeline.json').captions:[],u=s.has_audio?readJSON(root,'sound-manifest.json').tracks:[];
   const globals=sha(JSON.stringify({canvas:s.canvas,globals:s.globals,goal:p.goal,brand:p.brand,brand_hash:s.files[p.brand.snapshot],gsap:s.files['assets/gsap.min.js']}));
+  const sections=fs.readFileSync(local(root,'STORYBOARD.md'),'utf8').replace(/\r\n/g,'\n').split(/^## Frame [1-9]\d* — /m).slice(1);
+  const audioPlan=s.has_audio?readJSON(root,'audio-plan.json'):null;
   const map=new Map();
-  for(const f of s.shots){
+  for(const [i,f] of s.shots.entries()){
    const assets=f.asset_ids.map(id=>{const a=p.assets.find(x=>x.id===id);return {...a,hash:s.files[a.path]};});
    const claims=f.claim_ids.map(id=>p.claims.find(x=>x.id===id));
    const audio=n.filter(x=>x.shot_id===f.shot_id).map(x=>({...x,hash:s.files[x.local_path]}));
    const captions=c.filter(x=>x.shot_id===f.shot_id);
    const sound=u.filter(x=>x.start_ms<f.end_ms&&x.end_ms>f.start_ms).map(x=>({...x,hash:s.files[x.local_path]}));
-   map.set(f.shot_id,sha(JSON.stringify({globals,frame:f,source_hash:s.files[f.src],assets,claims,audio,captions,sound})));
+   const intents=audioPlan?audioPlan.segments.filter(x=>x.shot_id===f.shot_id).map(x=>({segment:x,profile:audioPlan.voice_profiles.find(v=>v.id===x.voice_profile_id)})):[];
+   map.set(f.shot_id,sha(JSON.stringify({globals,frame:f,section:sections[i],source_hash:s.files[f.src],assets,claims,audio,captions,sound,intents})));
   }
   return {s,map};
  }

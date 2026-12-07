@@ -77,6 +77,8 @@ jobs:
         run: node hyperdirector/tests/director-pilot-smoke.js "$RUNNER_TEMP/hd-pilot-evidence"
       - name: C real bilingual audio, captions, local retry and render
         run: node hyperdirector/tests/audio-pilot-smoke.js "$RUNNER_TEMP/hd-audio-evidence"
+      - name: D real decoded review, stale-proof gates and fixture delivery
+        run: node hyperdirector/tests/review-pilot-smoke.js "$RUNNER_TEMP/hd-audio-evidence" "$RUNNER_TEMP/hd-review-evidence"
       - name: Legacy starter migration and browser check
         if: always()
         run: node hyperdirector/tests/legacy-starter-smoke.js "$RUNNER_TEMP/hd-legacy-evidence"
@@ -107,4 +109,11 @@ jobs:
         with:
           name: hd-audio-evidence
           path: ${{ runner.temp }}/hd-audio-evidence/
+          retention-days: 14
+      - name: Retain D review and fixture delivery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-review-evidence
+          path: ${{ runner.temp }}/hd-review-evidence/
           retention-days: 14

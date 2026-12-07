@@ -47,8 +47,8 @@ jobs:
           node-version: '22.19.0'
       - name: Configure trusted runtime directory
         run: echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-runtime" >> "$GITHUB_ENV"
-      - name: Provision exact CLI and fixture GSAP
-        run: npm install --prefix "$HYPERDIRECTOR_RUNTIME_DIR" --save-exact hyperframes@0.10.18 gsap@3.12.5
+      - name: Provision exact CLI, parser, DOM and fixture GSAP
+        run: npm install --prefix "$HYPERDIRECTOR_RUNTIME_DIR" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
       - name: Provision and verify FFmpeg / FFprobe
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
@@ -57,12 +57,28 @@ jobs:
           fi
           ffmpeg -version
           ffprobe -version
+      - name: Provision Chinese fixture font
+        run: |
+          if ! fc-list : family | grep -F 'Noto Sans CJK SC' >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          fc-match 'Noto Sans CJK SC'
       - name: Real browser, render, decode and legacy lint
         run: node hyperdirector/tests/engine-smoke.js "$RUNNER_TEMP/hd-engine-evidence"
+      - name: B2 actual compiled pilot render and decode
+        run: node hyperdirector/tests/director-pilot-smoke.js "$RUNNER_TEMP/hd-pilot-evidence"
       - name: Retain actual render evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hd-engine-evidence
           path: ${{ runner.temp }}/hd-engine-evidence/
+          retention-days: 14
+      - name: Retain B2 pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-pilot-evidence
+          path: ${{ runner.temp }}/hd-pilot-evidence/
           retention-days: 14

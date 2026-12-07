@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.19.0'
-      - run: node --test hyperdirector/tests/runtime.test.js hyperdirector/tests/director-plan.test.js
+      - run: node --test hyperdirector/tests/runtime.test.js hyperdirector/tests/director-plan.test.js hyperdirector/tests/director-compile.test.js
   published-cli-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10

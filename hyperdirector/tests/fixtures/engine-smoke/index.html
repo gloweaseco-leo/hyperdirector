@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 640px; height: 360px; overflow: hidden; }
+#main { position: relative; width: 640px; height: 360px; background: #10233b; color: #fff; overflow: hidden; }
+#title { position: absolute; left: 48px; top: 52px; margin: 0; font: 700 38px Inter, sans-serif; }
+#rail { position: absolute; left: 48px; top: 202px; width: 544px; height: 30px; background: #30465e; }
+#bar { width: 544px; height: 30px; background: #64d8bd; transform-origin: left center; }
+</style>
+<script src="assets/gsap.min.js"></script>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="4" data-width="640" data-height="360" data-fps="30">
+  <h1 id="title">Render acceptance</h1>
+  <div id="rail"><div id="bar"></div></div>
+  <audio id="tone" class="clip" src="assets/tone.wav" data-start="0" data-duration="4" data-track-index="1" data-volume="0.6"></audio>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({paused:true});
+tl.fromTo('#bar',{scaleX:0.08},{scaleX:1,duration:4,ease:'none'},0);
+window.__timelines['main'] = tl;
+</script>
+</body>
+</html>

@@ -37,7 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      HYPERDIRECTOR_RUNTIME_DIR: ${{ runner.temp }}/hd-runtime
       HYPERFRAMES_NO_UPDATE_CHECK: '1'
       HYPERFRAMES_SKIP_SKILLS: '1'
       CI: 'true'
@@ -46,6 +45,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.19.0'
+      - name: Configure trusted runtime directory
+        run: echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-runtime" >> "$GITHUB_ENV"
       - name: Provision exact CLI and fixture GSAP
         run: npm install --prefix "$HYPERDIRECTOR_RUNTIME_DIR" --save-exact hyperframes@0.10.18 gsap@3.12.5
       - name: Verify media tools

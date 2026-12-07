@@ -32,8 +32,8 @@ test('runtime package is trusted-prefix pinned; project package is rejected', t 
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'hd-runtime-')); t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
   const project=path.join(temp,'project'),prefix=path.join(temp,'trusted');fs.mkdirSync(project);
   function seed(p,v) {
-    const d=path.join(p,'node_modules','@hyperframes','cli');fs.mkdirSync(path.join(d,'bin'),{recursive:true});
-    fs.writeFileSync(path.join(d,'package.json'),JSON.stringify({name:'@hyperframes/cli',version:v}));
+    const d=path.join(p,'node_modules','hyperframes');fs.mkdirSync(path.join(d,'bin'),{recursive:true});
+    fs.writeFileSync(path.join(d,'package.json'),JSON.stringify({name:'hyperframes',version:v}));
     fs.writeFileSync(path.join(d,'bin','hyperframes.mjs'),'// fake only');
   }
   seed(prefix,'0.10.18'); seed(project,'0.10.18');

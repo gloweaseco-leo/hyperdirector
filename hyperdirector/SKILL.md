@@ -89,7 +89,7 @@ Step 8 — Render Report  (→ render-report.md)
 - Do not replicate copyrighted brand identities, film styles, or specific influencer templates.
 - Do not skip the Capability Judge step before generating anything.
 - Do not skip brief.json or storyboard.json and jump directly to HTML.
-- Do not skip lint/validate before render.
+- Do not skip the pinned runner's browser check before render.
 - Do not write "video generated" or "render completed" without CLI evidence.
 - Do not rewrite the entire index.html during warm iteration — patch only affected scenes.
 - Do not use Math.random() or infinite repeat in GSAP timelines.

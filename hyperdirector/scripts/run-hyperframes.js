@@ -22,7 +22,7 @@ function inside(root, target) {
 function resolveEntry({ env = process.env, cwd = process.cwd(), home = os.homedir() } = {}) {
   const prefix = env.HYPERDIRECTOR_RUNTIME_DIR || path.join(home, '.hyperdirector', 'runtime');
   if (!path.isAbsolute(prefix)) throw new Error('HYPERDIRECTOR_RUNTIME_DIR must be an absolute, trusted tool directory');
-  const packageDir = path.join(prefix, 'node_modules', '@hyperframes', 'cli');
+  const packageDir = path.join(prefix, 'node_modules', baseline.hyperframes.package);
   const root = fs.realpathSync(cwd);
   const realPackage = fs.realpathSync(packageDir);
   if (inside(root, realPackage)) throw new Error('Runtime must be installed outside the video project');

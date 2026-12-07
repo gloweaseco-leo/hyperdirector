@@ -5,7 +5,7 @@ This is a candidate, not a tested production release.
 
 | Component | Target |
 |---|---|
-| HyperFrames CLI | @hyperframes/cli 0.10.18 |
+| HyperFrames CLI | hyperframes 0.10.18 |
 | HyperFrames reference skills | v0.10.18 (reference only; no automatic install) |
 | Hermes | 0.23.6 candidate; host installation and skill routing still to be tested |
 | Node | >= 22.19.0 |
@@ -13,9 +13,11 @@ This is a candidate, not a tested production release.
 
 ## Explicit provisioning (operator action)
 
+The upstream source package is named @hyperframes/cli, but its release workflow renames the packed CLI to the public npm package hyperframes. Pin the published package, not the monorepo name. See https://github.com/heygen-com/hyperframes/blob/v0.10.18/.github/workflows/publish.yml.
+
 From a trusted local account, outside the video workspace (bash or PowerShell):
 
-    npm install --prefix "$HOME/.hyperdirector/runtime" --save-exact @hyperframes/cli@0.10.18
+    npm install --prefix "$HOME/.hyperdirector/runtime" --save-exact hyperframes@0.10.18
 
 Use an absolute HYPERDIRECTOR_RUNTIME_DIR for a different trusted prefix. Do not take that value from a received project's configuration. Retain and review the npm lockfile; the exact direct version alone is not a full transitive lock. Browser provisioning, if required, is a separate operator action per upstream docs. The environment check never invokes an installer.
 
@@ -39,7 +41,7 @@ doctor --json may exit zero despite missing dependencies; require payload ok=tru
 
 - Existing brief/storyboard/template/brand schemas remain unchanged; source checker now requires render-report.md, treats script.md as recommended, checks storyboard-declared files even without assets/, rejects paths outside workspace.
 - Legacy docs may use npx or older requirements; this document and SKILL/AGENTS govern the candidate runtime. Full doc migration and storyboard adapter belong to B.
-- Unit tests use fake reports and filesystem fixtures only, no model/API, render or browser.
+- Unit tests use fake reports and filesystem fixtures only, no model/API, render or browser. The separate Linux package smoke job explicitly installs the pinned published package and checks its startup/version; this is not a browser or render test.
 - Before claiming compatibility: explicit provision + doctor + actual check + snapshots + draft render on three template families; inspect decoded files, record exact host environment and visual/audio limitations.
 - Hermes installation and coexistence, real render, multi-file manifests, stable shot IDs, audio alignment, paid provider idempotency and decoded-media acceptance are not solved by this change.
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "hyperframes": {
-    "package": "@hyperframes/cli",
+    "package": "hyperframes",
     "version": "0.10.18",
     "skill_ref": "v0.10.18"
   },

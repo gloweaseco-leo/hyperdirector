@@ -9,6 +9,7 @@ for(const family of Object.keys(configs)){
   const source=fs.readFileSync(path.join(__dirname,'../templates',family,'template.html'),'utf8');
   const values=Object.fromEntries([...source.matchAll(/\{\{([a-z0-9_]+)\}\}/g)].map(m=>[m[1],'Test <evidence>']));
   const result=convert(family,source,values);
+  assert.equal(convert(family,source.replace(/\r?\n/g,'\r\n'),values).html,result.html);
   assert.equal(result.sceneCount,configs[family].durations.length);
   assert.equal(result.duration,configs[family].durations.reduce((a,b)=>a+b,0));
   assert.match(result.html,/data-composition-id="composition"/);

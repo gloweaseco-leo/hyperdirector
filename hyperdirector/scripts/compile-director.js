@@ -82,7 +82,7 @@ function inspectShot(html,frame,assets,dimensions,parseHTML){
 function rootHTML(plan,dimensions){
   const [w,h]=dimensions;
   const hosts=plan.frames.map(f=>'  <div id="'+esc(f.shot_id)+'" data-composition-id="'+esc(f.shot_id)+'" data-composition-src="'+esc(f.src)+'" data-start="'+sec(f.start_ms)+'" data-duration="'+sec(f.duration_ms)+'" data-track-index="1" data-width="'+w+'" data-height="'+h+'"></div>').join('\n');
-  return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;width:'+w+'px;height:'+h+'px}#hd-main{position:relative;width:'+w+'px;height:'+h+'px;overflow:hidden;background:#101820}#hd-main>[data-composition-src]{position:absolute;inset:0}</style><script src="assets/hd-gsap.min.js"></script></head><body>\n<div id="hd-main" data-composition-id="hd-main" data-start="0" data-duration="'+sec(plan.total_duration_ms)+'" data-width="'+w+'" data-height="'+h+'" data-fps="30">\n'+hosts+'\n</div>\n<script>window.__timelines=window.__timelines||{};window.__timelines["hd-main"]=gsap.timeline({paused:true}).set({}, {}, '+sec(plan.total_duration_ms)+');</script></body></html>\n';
+  return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;width:'+w+'px;height:'+h+'px}#hd-main{position:relative;width:'+w+'px;height:'+h+'px;overflow:hidden;background:#101820}#hd-main>[data-composition-src]{position:absolute;inset:0}</style><script src="assets/gsap.min.js"></script></head><body>\n<div id="hd-main" data-composition-id="hd-main" data-start="0" data-duration="'+sec(plan.total_duration_ms)+'" data-width="'+w+'" data-height="'+h+'" data-fps="30">\n'+hosts+'\n</div>\n<script>window.__timelines=window.__timelines||{};window.__timelines["hd-main"]=gsap.timeline({paused:true}).set({}, {}, '+sec(plan.total_duration_ms)+');</script></body></html>\n';
 }
 async function compile(source,dest,injected){
   const root=fs.realpathSync(source);
@@ -98,14 +98,14 @@ async function compile(source,dest,injected){
   must(plan.frames.every(f=>f.shot_id!=='hd-main'),'reserved root ID');
   const assets=new Map(project.assets.map(a=>[a.id,a]));
   const refs=new Map(),seen=new Set();
-  const entries=new Map([['STORYBOARD.md',Buffer.from(text)],['director-project.json',json],['assets/hd-gsap.min.js',tools.gsap]]);
+  const entries=new Map([['STORYBOARD.md',Buffer.from(text)],['director-project.json',json],['assets/gsap.min.js',tools.gsap]]);
   function add(ref,data){if(entries.has(ref))must(entries.get(ref).equals(data),'conflicting output path: '+ref);else entries.set(ref,data);}
   add(project.brand.snapshot,localFile(root,project.brand.snapshot));
   for(const frame of plan.frames){
     must(!seen.has(frame.src),'B2 requires distinct shot source: '+frame.src);seen.add(frame.src);
     const html=localFile(root,frame.src);add(frame.src,html);
     const used=inspectShot(html.toString('utf8'),frame,assets,dimensions,tools.parseHTML);
-    for(const key of frame.asset_ids){const a=assets.get(key);must(a.path.startsWith('assets/'),'B2 assets must be in assets/');must(a.path!=='assets/hd-gsap.min.js','reserved runtime asset');must(['image','video'].includes(a.kind),'B2 supports image/video only');add(a.path,localFile(root,a.path));}
+    for(const key of frame.asset_ids){const a=assets.get(key);must(a.path.startsWith('assets/'),'B2 assets must be in assets/');must(a.path!=='assets/gsap.min.js','reserved runtime asset');must(['image','video'].includes(a.kind),'B2 supports image/video only');add(a.path,localFile(root,a.path));}
     refs.set(frame.shot_id,used);
   }
   must(!entries.has('index.html')&&!entries.has('compile-receipt.json'),'reserved generated output paths');

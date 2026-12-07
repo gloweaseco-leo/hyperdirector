@@ -18,7 +18,10 @@ function command(exe,args,cwd,log){
  fs.writeFileSync(path.join(root,log+'.stdout.log'),r.stdout||'');
  fs.writeFileSync(path.join(root,log+'.stderr.log'),r.stderr||'');
  console.log(JSON.stringify({step:log,exit:r.status,error:r.error?.message||null}));
- if(r.status!==0||r.error)throw Error(log+' failed: '+(r.stderr||r.stdout||r.error?.message||'').slice(-2200));
+ if(r.status!==0||r.error){
+  if(log.endsWith('-check')){try{const p=JSON.parse(r.stdout);console.log('PILOT_CHECK_FINDINGS '+JSON.stringify({log,findings:Object.entries(p).flatMap(([k,v])=>Array.isArray(v?.findings)?v.findings.filter(f=>f.severity==='error').map(f=>({section:k,code:f.code,message:f.message,selector:f.selector})):[])}));}catch{}}
+  throw Error(log+' failed: '+(r.stderr||r.stdout||r.error?.message||'').slice(-2200));
+ }
  return r.stdout;
 }
 const run=(cwd,log,...args)=>command(process.execPath,[runner,...args],cwd,log);

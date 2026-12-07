@@ -18,6 +18,7 @@ function once(s,needle,replacement){
 }
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function convert(name,source,values){
+ source=source.replace(/\r\n/g,'\n');
  must(Object.hasOwn(configs,name),'unknown starter family');
  const cfg=configs[name],total=cfg.durations.reduce((a,b)=>a+b,0),aspect=cfg.width>cfg.height?'16:9':'9:16';
  must(values&&typeof values==='object'&&!Array.isArray(values),'copy values object required');

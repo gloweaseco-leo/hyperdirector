@@ -39,3 +39,8 @@ brand-kit.json
 # Cursor / local agent (do not publish machine-specific paths)
 .mcps/
 agent-transcripts/
+
+# Local audio recordings, generated voice assets and private production cache
+**/assets/audio/
+.hd-audio-cache/
+.hd-audio-build-*/

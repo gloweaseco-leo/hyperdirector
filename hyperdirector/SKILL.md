@@ -37,6 +37,10 @@ For new experimental projects, or a non-destructive legacy outline export, read 
 
 Read `docs/director-compile-b2.md`. Author each shot in the official HyperFrames sub-composition format and use `scripts/compile-director.js` to reconcile B1 with the pinned upstream parser and assemble a fresh root. Keep the old workflow for legacy projects. A compile receipt is not a render or creative acceptance.
 
+## C audio production pilot (opt-in)
+
+Read `docs/audio-production-c.md` for provider-neutral local audio preparation, segment captions, approved sound layers, content-addressed local recovery, and verified immutable B2 build assembly. Use an explicitly selected standard local voice or imported authorized audio; never invoke a paid service or clone without authorization. C remains opt-in; the legacy planning-only audio workflow is unchanged.
+
 ## Default Workflow
 
 Execute these steps in order. Do not skip steps. Do not jump to HTML generation without brief and storyboard.

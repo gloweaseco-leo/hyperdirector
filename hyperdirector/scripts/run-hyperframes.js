@@ -89,6 +89,10 @@ function main(argv = process.argv.slice(2)) {
   }
   const cwd = process.cwd();
   const entry = resolveEntry({ cwd });
+  // A prepared C build is immutable; a changed manifest or media file requires a fresh build.
+  if (command !== 'doctor' && ['audio-plan.json','audio-receipt.json'].some(f=>fs.lstatSync(path.join(cwd,f),{throwIfNoEntry:false}))) {
+    require('./audio-director.js').verifyPrepared(cwd);
+  }
   // No npx/npm or installation here. The operator explicitly provisions a trusted runtime.
   if (command === 'doctor') {
     parseReport(invoke(entry, cliArgs, cwd, { capture: true, timeout: 90000 }), doctorOK, 'doctor');

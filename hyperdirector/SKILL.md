@@ -41,6 +41,10 @@ Read `docs/director-compile-b2.md`. Author each shot in the official HyperFrames
 
 Read `docs/audio-production-c.md` for provider-neutral local audio preparation, segment captions, approved sound layers, content-addressed local recovery, and verified immutable B2 build assembly. Use an explicitly selected standard local voice or imported authorized audio; never invoke a paid service or clone without authorization. C remains opt-in; the legacy planning-only audio workflow is unchanged.
 
+## D review and delivery pilot (opt-in)
+
+Read `docs/review-delivery-d.md`. Managed B2/C renders now record a build/video-bound actual pre-render browser check. Collect evidence from the decoded MP4, then complete the structured review with real observations and evidence. Never infer listening or creative acceptance from metrics. Only an explicit owner approval bound to the final video and review permits a local delivery package. Use fresh builds for corrections; do not reuse stale review or approval. No publishing is performed.
+
 ## Default Workflow
 
 Execute these steps in order. Do not skip steps. Do not jump to HTML generation without brief and storyboard.

@@ -89,10 +89,8 @@ function main(argv = process.argv.slice(2)) {
   }
   const cwd = process.cwd();
   const entry = resolveEntry({ cwd });
-  // A prepared C build is immutable; a changed manifest or media file requires a fresh build.
-  if (command !== 'doctor' && ['audio-plan.json','audio-receipt.json'].some(f=>fs.lstatSync(path.join(cwd,f),{throwIfNoEntry:false}))) {
-    require('./audio-director.js').verifyPrepared(cwd);
-  }
+  const managed = require('./managed-build.js');
+  const build = command !== 'doctor' && managed.isManaged(cwd) ? managed.snapshotBuild(cwd) : null;
   // No npx/npm or installation here. The operator explicitly provisions a trusted runtime.
   if (command === 'doctor') {
     parseReport(invoke(entry, cliArgs, cwd, { capture: true, timeout: 90000 }), doctorOK, 'doctor');
@@ -105,10 +103,13 @@ function main(argv = process.argv.slice(2)) {
   if (command === 'render') {
     const output = path.join(cwd, args[0] + '.mp4');
     if (fs.lstatSync(output, { throwIfNoEntry: false })) throw new Error('Output already exists; archive it before rendering');
-    parseReport(invoke(entry, ['check', '--json'], cwd, { capture: true }), checkOK, 'pre-render check');
+    if (build && fs.lstatSync(path.join(cwd,managed.proofName(args[0])),{throwIfNoEntry:false})) throw new Error('Render proof already exists; use a fresh build');
+    const check = parseReport(invoke(entry, ['check', '--json'], cwd, { capture: true }), checkOK, 'pre-render check');
+    if (build && managed.snapshotBuild(cwd).build_sha256 !== build.build_sha256) throw new Error('Build changed during browser check');
     invoke(entry, cliArgs, cwd, { timeout: 1200000 });
     const stat = fs.lstatSync(output, { throwIfNoEntry: false });
     if (!stat?.isFile() || stat.size === 0) throw new Error('Render exited without a nonempty regular output file');
+    if (build) managed.recordRender(fs.realpathSync(cwd),args[0],build,check);
     console.log('RENDER_FILE_PRESENT: ' + output + ' (decoded-media and creative QA still required)');
     return;
   }

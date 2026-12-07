@@ -29,6 +29,10 @@ Hermes video director enhancement pack. HyperFrames is the render engine. HyperD
 
 ---
 
+## B1 director-plan pilot (opt-in)
+
+For new experimental projects, or a non-destructive legacy outline export, read `docs/director-plan-b1.md`. Keep `STORYBOARD.md` as the planned shot source with stable scene/shot IDs and `director-project.json` as the business/brand/asset/claim sidecar. Validate with `scripts/director-plan.js`. Pending approvals may be planned but must not be called engine-ready. Do not switch the default workflow or claim a rendered result from B1 alone; the compiler, Studio sync and full media acceptance are pending.
+
 ## Default Workflow
 
 Execute these steps in order. Do not skip steps. Do not jump to HTML generation without brief and storyboard.

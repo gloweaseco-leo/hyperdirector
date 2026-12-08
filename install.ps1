@@ -1,63 +1,30 @@
-# HyperDirector — one-command install of the Hermes Skill Pack (public repo only).
-# Does NOT install HyperFrames, Node.js, FFmpeg, or Hermes. Rendering still depends on your local stack.
 #Requires -Version 5.1
+# Explicit Skill Pack installation only. No Hermes/runtime/provider provisioning.
 $ErrorActionPreference = "Stop"
-
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "Git is required" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js is required" }
 $RepoUrl = if ($env:HYPERDIRECTOR_INSTALL_REPO) { $env:HYPERDIRECTOR_INSTALL_REPO } else { "https://github.com/gloweaseco-leo/hyperdirector.git" }
 $RepoBranch = if ($env:HYPERDIRECTOR_INSTALL_BRANCH) { $env:HYPERDIRECTOR_INSTALL_BRANCH } else { "main" }
-$defaultTarget = Join-Path $HOME ".hermes\skills\hyperdirector"
-$InstallDir = if ($env:HERMES_SKILLS_DIR) { $env:HERMES_SKILLS_DIR } else { $defaultTarget }
-$ts = Get-Date -Format "yyyyMMddHHmmss"
-
-Write-Host "HyperDirector Skill Pack installer"
-Write-Host "=================================="
-Write-Host "Source: $RepoUrl (branch: $RepoBranch)"
-Write-Host "Target: $InstallDir"
-Write-Host ""
-
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-  Write-Error "git is not installed or not on PATH. Install Git for Windows and retry."
-}
-
-$tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("hyperdirector-install-" + [Guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $tmpRoot | Out-Null
+$tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("hd-install-" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-  $cloneDir = Join-Path $tmpRoot "repo"
-  git clone --depth 1 --branch $RepoBranch $RepoUrl $cloneDir
-  if ($LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE" }
-
-  $skillMd = Join-Path $cloneDir "hyperdirector\SKILL.md"
-  if (-not (Test-Path -LiteralPath $skillMd)) {
-    throw "hyperdirector\SKILL.md not found after clone. Is this the HyperDirector public repository?"
+  $source = $env:HYPERDIRECTOR_INSTALL_SOURCE
+  if (-not $source) {
+    $source = Join-Path $tmp "repo"
+    git clone --depth 1 --branch $RepoBranch -- $RepoUrl $source
+    if ($LASTEXITCODE -ne 0) { throw "git clone failed" }
   }
-
-  $parent = Split-Path -Parent $InstallDir
-  if (-not (Test-Path -LiteralPath $parent)) {
-    New-Item -ItemType Directory -Path $parent -Force | Out-Null
-  }
-
-  if (Test-Path -LiteralPath $InstallDir) {
-    $backup = "${InstallDir}.backup.${ts}"
-    Write-Host "Existing path found; backing up to: $backup"
-    Rename-Item -LiteralPath $InstallDir -NewPath $backup
-  }
-
-  New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-  $srcPack = Join-Path $cloneDir "hyperdirector"
-  Copy-Item -Path (Join-Path $srcPack "*") -Destination $InstallDir -Recurse -Force
+  $actual = git -C $source rev-parse HEAD
+  if ($LASTEXITCODE -ne 0) { throw "source verification failed" }
+  if ($env:HYPERDIRECTOR_INSTALL_SHA -and $actual -ne $env:HYPERDIRECTOR_INSTALL_SHA) { throw "Reviewed commit mismatch; no installer executed" }
+  # Pass the target explicitly so Windows PowerShell 5.1 cannot drop an empty positional argument.
+  $script = Join-Path $source "scripts/install-pack.js"
+  $target = node -e "console.log(require(process.argv[1]).installTarget())" $script
+  if ($LASTEXITCODE -ne 0) { throw "target resolution failed" }
+  $args = @($script, "install", $source, $target)
+  if ($env:HYPERDIRECTOR_INSTALL_SHA) { $args += $env:HYPERDIRECTOR_INSTALL_SHA }
+  node @args
+  if ($LASTEXITCODE -ne 0) { throw "Skill Pack installation failed" }
 }
-finally {
-  Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-Write-Host ""
-Write-Host "Installation complete."
-Write-Host "Skill Pack installed at: $InstallDir"
-Write-Host ""
-Write-Host "Next steps:"
-Write-Host "  1) Restart Hermes so it reloads skills."
-Write-Host "  2) Verify tooling (Node.js, HyperFrames CLI, FFmpeg) — this pack does not install them:"
-Write-Host "       node `"$InstallDir\scripts\check-hyperframes-env.js`""
-Write-Host ""
-Write-Host "Note: This script only installs the HyperDirector Skill Pack from the public repository."
-Write-Host "      It does not install the HyperFrames render pipeline; local render requires HyperFrames, FFmpeg, and a supported browser per HyperFrames docs."
+finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+Write-Host "Skill only. In the intended Hermes profile, use /hyperdirector. Read docs/runtime-baseline.md."

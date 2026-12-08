@@ -1,0 +1,230 @@
+name: Runtime contract tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - run: node --test hyperdirector/tests/runtime.test.js hyperdirector/tests/director-plan.test.js hyperdirector/tests/director-compile.test.js hyperdirector/tests/legacy-starter.test.js hyperdirector/tests/audio-director.test.js hyperdirector/tests/review-delivery.test.js scripts/install-pack.test.js
+  published-cli-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - name: Provision exact public package in isolated tool directory
+        run: npm install --prefix "$RUNNER_TEMP/hd-runtime" --save-exact hyperframes@0.10.18
+      - name: Resolve trusted CLI and check startup
+        env:
+          HYPERDIRECTOR_RUNTIME_DIR: ${{ runner.temp }}/hd-runtime
+          HYPERFRAMES_NO_UPDATE_CHECK: '1'
+          HYPERFRAMES_SKIP_SKILLS: '1'
+        run: |
+          node -e "const {resolveEntry}=require('./hyperdirector/scripts/run-hyperframes.js'); const {spawnSync}=require('node:child_process'); const r=spawnSync(process.execPath,[resolveEntry(),'--version'],{encoding:'utf8',timeout:30000}); console.log(r.stdout); if(r.error||r.status!==0||!/\b0\.10\.18\b/.test(r.stdout)) { console.error(r.stderr); process.exit(1); }"
+  real-engine-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HYPERFRAMES_NO_UPDATE_CHECK: '1'
+      HYPERFRAMES_SKIP_SKILLS: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - name: Configure trusted runtime directory
+        run: echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-runtime" >> "$GITHUB_ENV"
+      - name: Provision exact CLI, parser, DOM and fixture GSAP
+        run: npm install --prefix "$HYPERDIRECTOR_RUNTIME_DIR" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
+      - name: Provision and verify FFmpeg / FFprobe
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - name: Provision Chinese fixture font
+        run: |
+          if ! fc-list : family | grep -F 'Noto Sans CJK SC' >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          fc-match 'Noto Sans CJK SC'
+      - name: Provision standard offline voice fixture
+        run: |
+          if ! command -v espeak-ng >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends espeak-ng
+          fi
+          espeak-ng --version
+      - name: Real browser, render, decode and legacy lint
+        run: node hyperdirector/tests/engine-smoke.js "$RUNNER_TEMP/hd-engine-evidence"
+      - name: B2 actual compiled pilot render and decode
+        run: node hyperdirector/tests/director-pilot-smoke.js "$RUNNER_TEMP/hd-pilot-evidence"
+      - name: C real bilingual audio, captions, local retry and render
+        run: node hyperdirector/tests/audio-pilot-smoke.js "$RUNNER_TEMP/hd-audio-evidence"
+      - name: D real decoded review, stale-proof gates and fixture delivery
+        run: node hyperdirector/tests/review-pilot-smoke.js "$RUNNER_TEMP/hd-audio-evidence" "$RUNNER_TEMP/hd-review-evidence"
+      - name: Legacy starter migration and browser check
+        if: always()
+        run: node hyperdirector/tests/legacy-starter-smoke.js "$RUNNER_TEMP/hd-legacy-evidence"
+      - name: Retain actual render evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-engine-evidence
+          path: ${{ runner.temp }}/hd-engine-evidence/
+          retention-days: 14
+      - name: Retain B2 pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-pilot-evidence
+          path: ${{ runner.temp }}/hd-pilot-evidence/
+          retention-days: 14
+      - name: Retain legacy migration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-legacy-evidence
+          path: ${{ runner.temp }}/hd-legacy-evidence/
+          retention-days: 14
+      - name: Retain C audio pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-audio-evidence
+          path: ${{ runner.temp }}/hd-audio-evidence/
+          retention-days: 14
+      - name: Retain D review and fixture delivery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-review-evidence
+          path: ${{ runner.temp }}/hd-review-evidence/
+          retention-days: 14
+
+  hermes-host-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: a6d60eda2aa6d0bf59189a79647ca8e35600a141
+          path: .hermes-upstream
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39
+        with:
+          enable-cache: false
+      - name: Install pinned Hermes core from upstream lock
+        working-directory: .hermes-upstream
+        run: uv sync --locked --python 3.14 --no-dev
+      - name: Stage tracked Skill candidate and scan with real Hermes
+        run: |
+          echo "HERMES_HOME=$RUNNER_TEMP/hd-hermes-home" >> "$GITHUB_ENV"
+          export HERMES_HOME="$RUNNER_TEMP/hd-hermes-home"
+          mkdir -p "$RUNNER_TEMP/hd-hermes-evidence"
+          node scripts/install-pack.js stage "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hd-candidate" "$(git rev-parse HEAD)"
+          cd .hermes-upstream
+          uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" scan "$RUNNER_TEMP/hd-candidate" "$RUNNER_TEMP/hd-hermes-evidence"
+      - name: Install and discover actual isolated Hermes Skill
+        run: |
+          export HYPERDIRECTOR_INSTALL_SOURCE="$GITHUB_WORKSPACE"
+          export HYPERDIRECTOR_INSTALL_SHA="$(git rev-parse HEAD)"
+          bash install.sh
+          bash install.sh
+          cd .hermes-upstream
+          uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" host "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
+          uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" terminal "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
+      - name: Explicitly provision render dependencies for isolated Hermes
+        run: |
+          echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-host-runtime" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/hd-host-runtime" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          node "$RUNNER_TEMP/hd-host-runtime/node_modules/hyperframes/bin/hyperframes.mjs" browser ensure
+      - name: Actual Hermes terminal dispatch to installed Skill render and review
+        working-directory: .hermes-upstream
+        run: uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" render "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
+      - name: Retain actual host evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-hermes-evidence
+          path: ${{ runner.temp }}/hd-hermes-evidence/
+          retention-days: 14
+
+  public-editorial-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HYPERFRAMES_NO_UPDATE_CHECK: '1'
+      HYPERFRAMES_SKIP_SKILLS: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - name: Provision trusted render and font tools in runner
+        run: |
+          echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-runtime" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/hd-runtime" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk python3-fonttools python3-brotli
+      - name: Render corrected portrait editorial candidate
+        run: node scripts/editorial-pilots.js "$RUNNER_TEMP/hd-editorial-portrait" knowledge
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Provision explicit CPU neural voice candidate
+        run: |
+          sudo apt-get install -y --no-install-recommends espeak-ng libsndfile1
+          python -m venv "$RUNNER_TEMP/hd-voice"
+          "$RUNNER_TEMP/hd-voice/bin/python" -m pip install 'kokoro-onnx==0.6.0' 'soundfile==0.13.1'
+          "$RUNNER_TEMP/hd-voice/bin/python" -m pip check
+          mkdir -p "$RUNNER_TEMP/hd-voice-model"
+          cd "$RUNNER_TEMP/hd-voice-model"
+          curl --fail --location --retry 2 -o kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl --fail --location --retry 2 -o voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+          echo "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a  kokoro-v1.0.onnx" | sha256sum -c -
+          echo "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin" | sha256sum -c -
+          echo "HD_VOICE_PYTHON=$RUNNER_TEMP/hd-voice/bin/python" >> "$GITHUB_ENV"
+          echo "HD_VOICE_MODEL_DIR=$RUNNER_TEMP/hd-voice-model" >> "$GITHUB_ENV"
+      - name: Render actual English neural voice buyer candidate
+        run: node scripts/editorial-pilots.js "$RUNNER_TEMP/hd-editorial-voice" voice
+      - name: Retain portrait draft evidence (no font binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-portrait-evidence
+          path: ${{ runner.temp }}/hd-editorial-portrait/evidence/
+          retention-days: 14
+      - name: Retain voiced buyer evidence (no font or model binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-voice-editorial-evidence
+          path: ${{ runner.temp }}/hd-editorial-voice/evidence/
+          retention-days: 14

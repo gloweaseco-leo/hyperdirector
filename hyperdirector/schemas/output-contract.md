@@ -1,6 +1,8 @@
 # HyperDirector Output Contract
 
-> Version: v0.1  
+> Version: v0.1 (P0 source-check clarification)
+>
+> 本阶段以 SKILL.md 的源工程合同为准：index.html、brief.json、storyboard.json、DESIGN.md、render-report.md 必需；script.md、brand-used.json、preview.html 推荐；final.mp4 在已约定渲染交付时必需；assets/ 在有实际素材引用时必需。源工程检查不能代替 schema、浏览器检查、解码及成片验收。下方旧版细则如有冲突，以本说明为准。  
 > Scope: 每次 `hyperdirector run` 执行后，在 `output/` 目录内生成的标准文件集合。  
 > 用途: 本文档是 Agent 与人类审阅者之间关于"输出物"的契约——哪些文件必须存在、格式是什么、谁来消费它。
 

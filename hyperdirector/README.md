@@ -30,7 +30,7 @@ This is not a SaaS platform. It runs locally inside Hermes. No login, no cloud q
 | Dependency | Version | Install |
 |---|---|---|
 | Node.js | >= 22 | https://nodejs.org |
-| HyperFrames CLI | latest | `npm install -g hyperframes` |
+| HyperFrames CLI | latest | `see the explicit pinned runtime procedure in docs/runtime-baseline.md` |
 | FFmpeg | any recent | https://ffmpeg.org/download.html |
 | Chromium | auto-managed | `npx hyperframes doctor` |
 | Hermes | configured | see your Hermes docs |

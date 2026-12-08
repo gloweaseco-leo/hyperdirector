@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "hyperframes": {
+    "package": "hyperframes",
+    "version": "0.10.18",
+    "skill_ref": "v0.10.18"
+  },
+  "hermes": {
+    "candidate_version": "0.23.6",
+    "status": "source-reviewed-not-runtime-verified"
+  },
+  "node_minimum": "22.19.0",
+  "status": "candidate",
+  "production_verified": false
+}

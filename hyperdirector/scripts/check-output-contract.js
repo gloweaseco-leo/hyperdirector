@@ -68,7 +68,11 @@ function checkFile(dir, filename, opts = {}) {
     return null;
   }
 
-  const stat = fs.statSync(fullPath);
+  const stat = fs.lstatSync(fullPath);
+  if (!stat.isFile()) {
+    fail(displayName, 'not a regular file');
+    return null;
+  }
   if (stat.size < minBytes) {
     fail(displayName, `file is empty or too small (${formatBytes(stat.size)})`);
     return null;
@@ -78,6 +82,10 @@ function checkFile(dir, filename, opts = {}) {
     try {
       const content = fs.readFileSync(fullPath, 'utf8');
       const parsed = JSON.parse(content);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        fail(displayName, 'expected a JSON object');
+        return null;
+      }
       pass(displayName, formatBytes(stat.size));
       return parsed;
     } catch (e) {
@@ -136,9 +144,9 @@ const storyboard = checkFile(resolved, 'storyboard.json', {
 // ── Required: Markdown documents ────────────────────────
 console.log(`\n${BOLD}Documentation files (required)${RESET}`);
 
-checkFile(resolved, 'script.md',           { required: true,  minBytes: 10 });
+checkFile(resolved, 'script.md',           { required: false, minBytes: 10 });
 checkFile(resolved, 'DESIGN.md',           { required: true,  minBytes: 10 });
-checkFile(resolved, 'render-report.md',    { required: false, minBytes: 10 });
+checkFile(resolved, 'render-report.md',    { required: true,  minBytes: 10 });
 checkFile(resolved, 'edit-instructions.md',{ required: false, minBytes: 10 });
 
 // ── Optional: Brand snapshot ─────────────────────────────
@@ -151,6 +159,11 @@ const brandUsed = checkFile(resolved, 'brand-used.json', {
 // ── Cross-checks ─────────────────────────────────────────
 console.log(`\n${BOLD}Cross-checks${RESET}`);
 
+if (storyboard && (!Array.isArray(storyboard.scenes) || storyboard.scenes.length === 0 ||
+    storyboard.scenes.some(s => !s || typeof s !== 'object' || Array.isArray(s)))) {
+  fail('storyboard.scenes', 'expected a nonempty array of scene objects');
+  storyboard.scenes = [];
+}
 if (brief && storyboard) {
   // aspect_ratio match
   if (brief.aspect_ratio && storyboard.aspect_ratio) {
@@ -214,7 +227,7 @@ if (brief && storyboard) {
 console.log(`\n${BOLD}index.html content checks${RESET}`);
 
 const indexPath = path.join(resolved, 'index.html');
-if (fs.existsSync(indexPath)) {
+if (fs.existsSync(indexPath) && fs.lstatSync(indexPath).isFile()) {
   const html = fs.readFileSync(indexPath, 'utf8');
 
   // Check data-duration attributes
@@ -250,34 +263,34 @@ if (fs.existsSync(indexPath)) {
   warn('index.html checks', 'skipped — file not found');
 }
 
-// ── Assets directory ─────────────────────────────────────
-console.log(`\n${BOLD}Assets directory${RESET}`);
-
-const assetsDir = path.join(resolved, 'assets');
-if (fs.existsSync(assetsDir) && fs.statSync(assetsDir).isDirectory()) {
-  const assetFiles = fs.readdirSync(assetsDir);
-  pass(`assets/ directory`, `${assetFiles.length} file(s)`);
-
-  // Check storyboard-declared assets
-  if (storyboard && storyboard.scenes) {
-    storyboard.scenes.forEach(scene => {
-      if (scene.assets && Array.isArray(scene.assets)) {
-        scene.assets.forEach(asset => {
-          if (asset.path) {
-            const assetFull = path.join(resolved, asset.path);
-            if (!fs.existsSync(assetFull)) {
-              fail(`asset declared in ${scene.id}`, `file not found: ${asset.path}`);
-            } else {
-              pass(`${scene.id} → ${asset.path}`);
-            }
-          }
-        });
-      }
-    });
+// ── Declared assets ────────────────────────────────────
+console.log('\nDeclared assets');
+const rootReal = fs.realpathSync(resolved);
+function containedAsset(assetPath, label) {
+  if (typeof assetPath !== 'string' || !assetPath.trim() ||
+      path.isAbsolute(assetPath) || /^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(assetPath) ||
+      assetPath.split(/[\\/]/).includes('..')) {
+    fail(label, 'asset must be a project-relative path');
+    return;
   }
-} else {
-  warn('assets/ directory', 'not found — only required if storyboard references asset files');
+  try {
+    const candidate = fs.realpathSync(path.resolve(resolved, assetPath));
+    const relative = path.relative(rootReal, candidate);
+    if (!relative || path.isAbsolute(relative) || relative === '..' || relative.startsWith('..' + path.sep)) {
+      fail(label, 'asset resolves outside project'); return;
+    }
+    const stat = fs.statSync(candidate);
+    if (!stat.isFile() || stat.size === 0) { fail(label, 'asset is not a nonempty file'); return; }
+    pass(label, assetPath);
+  } catch { fail(label, 'declared asset missing: ' + assetPath); }
 }
+for (const scene of storyboard?.scenes || []) {
+  if (scene.assets === undefined) continue;
+  if (!Array.isArray(scene.assets)) { fail('scene assets', 'expected an array'); continue; }
+  for (const asset of scene.assets) containedAsset(asset?.path, 'asset declared in ' + scene.id);
+}
+// Legacy source-package check only, not proof of a successful render.
+// Full manifest/shot validation and decoded media checks are later work packages.
 
 // ── Summary ──────────────────────────────────────────────
 console.log('\n' + '─'.repeat(50));
@@ -287,7 +300,7 @@ console.log(`  Checked at: ${timestamp}`);
 console.log('');
 
 if (errors.length === 0) {
-  console.log(`${GREEN}${BOLD}✓ Output contract check passed${RESET}`);
+  console.log(`${GREEN}${BOLD}✓ Source package contract check passed (not render verification)${RESET}`);
   if (warnings.length > 0) {
     console.log(`${YELLOW}  ${warnings.length} warning(s) — review before delivery${RESET}`);
     warnings.forEach(w => console.log(`  ${YELLOW}⚠${RESET} ${w}`));

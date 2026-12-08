@@ -29,7 +29,9 @@ curl -fsSL https://raw.githubusercontent.com/gloweaseco-leo/hyperdirector/main/i
 irm https://raw.githubusercontent.com/gloweaseco-leo/hyperdirector/main/install.ps1 | iex
 ```
 
-**Scope:** This installs the **HyperDirector Skill Pack only**. Real rendering still depends on your local Hermes setup, **HyperFrames CLI**, **Node.js** (≥22), **FFmpeg**, and a browser environment supported by HyperFrames. HyperDirector is a director layer **on top of** HyperFrames — not a replacement for it.
+**P0 runtime candidate:** See [runtime baseline](./hyperdirector/docs/runtime-baseline.md) for explicit provisioning and the pinned runner. Older npx examples describe the previous workflow; do not execute them as current instructions.
+
+**Scope:** This installs the **HyperDirector Skill Pack only**. Real rendering still depends on your local Hermes setup, **HyperFrames CLI**, **Node.js** (≥22.19.0), **FFmpeg**, and a browser environment supported by HyperFrames. HyperDirector is a director layer **on top of** HyperFrames — not a replacement for it.
 
 After install, verify tooling:
 
@@ -85,8 +87,8 @@ HyperDirector/
 
 | Dependency | Version | Install |
 |---|---|---|
-| Node.js | >= 22 | https://nodejs.org |
-| HyperFrames CLI | latest | `npm install -g hyperframes` |
+| Node.js | >= 22.19.0 | https://nodejs.org |
+| HyperFrames CLI | 0.10.18 (candidate; not runtime-certified) | [Pinned runtime setup](./hyperdirector/docs/runtime-baseline.md) |
 | FFmpeg | any recent | https://ffmpeg.org/download.html |
 | Hermes | configured | see your Hermes docs |
 

@@ -22,6 +22,8 @@ These rules do NOT apply to:
 
 ## 2. File Generation Order (Hard Constraint)
 
+For an explicitly opted-in B2/C/D managed project, follow the managed contracts in `SKILL.md` and the linked B1/B2/C/D docs: canonical `STORYBOARD.md`, director-project sidecar, independently authored shot compositions, fresh compiled build and evidence-based review. Do not create a competing JSON timeline or directly edit a hashed build. The legacy order below governs legacy projects only.
+
 When generating a new video project, always produce files in this order:
 
 ```
@@ -118,26 +120,17 @@ tl.set({}, {}, TOTAL_DURATION);  // extend if last animation ends earlier
 
 ---
 
-## 5. Lint and Validate Are Mandatory
+## 5. Pinned Runtime Checks Are Mandatory
 
-After writing or modifying any `index.html`:
+After writing or modifying any composition, use the installed pack's absolute path to scripts/run-hyperframes.js from the video project directory. See docs/runtime-baseline.md.
 
-```bash
-# Step 1 — structural check
-npx hyperframes lint
-
-# Step 2 — runtime check (if lint passes)
-npx hyperframes validate
-
-# Step 3 — composition duration check
-npx hyperframes compositions
-```
-
-If lint fails: apply fix from `rules/common-errors-fix.md` and retry. Maximum 3 attempts.
-If validate fails: classify error type, apply fix, document in `render-report.md`.
-If environment is unavailable: note "lint not executed — environment unavailable" in report.
-
-**Never mark a composition as "QA passed" without running lint.**
+- lint for static feedback; check for the required final browser gate.
+- snapshot for review sheets; timeline for the actual timeline.
+- render draft or, after approval, render final. Never overwrite an existing video.
+- Do not run floating npx, install tools implicitly, or execute a received project's CLI.
+- If check fails or browser is skipped, block render. If unavailable, mark checks and render NOT EXECUTED.
+- Passing the source-package checker or finding a nonempty file is not proof of a verified render or creative approval.
+- At most three targeted correction attempts; document remaining blockers.
 
 ---
 

@@ -15,6 +15,8 @@ description: >-
 
 Hermes video director enhancement pack. HyperFrames is the render engine. HyperDirector is the director workflow layer above it.
 
+**Runtime baseline (P0 candidate):** Read `docs/runtime-baseline.md` before any HyperFrames invocation. Use the pinned local runner from the video project directory instead of floating npx. Installation is explicit; never install or update tools during detection. Older examples are historical until migrated.
+
 **Reference files:**
 - Capability rules → `CAPABILITY_BOUNDARY.md`
 - Upstream principles → `upstream/hyperframes-principles.md`
@@ -26,6 +28,26 @@ Hermes video director enhancement pack. HyperFrames is the render engine. HyperD
 - Audio Director rules → `rules/audio-director-rules.md`
 
 ---
+
+## Hermes profile and managed pilot
+
+Read `docs/hermes-release-e.md` for installation/profile boundaries. For an explicitly selected managed B/C/D project follow the managed workflow below; its `STORYBOARD.md` and director-project sidecar are canonical, not the legacy JSON scene list. Legacy workflow remains the default until release acceptance. Never infer autonomous agent execution from script tests.
+
+## B1 director-plan pilot (opt-in)
+
+For new experimental projects, or a non-destructive legacy outline export, read `docs/director-plan-b1.md`. Keep `STORYBOARD.md` as the planned shot source with stable scene/shot IDs and `director-project.json` as the business/brand/asset/claim sidecar. Validate with `scripts/director-plan.js`. Pending approvals may be planned but must not be called engine-ready. Do not switch the default workflow or claim a rendered result from B1 alone; the compiler, Studio sync and full media acceptance are pending.
+
+## B2 composition assembly pilot (opt-in)
+
+Read `docs/director-compile-b2.md`. Author each shot in the official HyperFrames sub-composition format and use `scripts/compile-director.js` to reconcile B1 with the pinned upstream parser and assemble a fresh root. Keep the old workflow for legacy projects. A compile receipt is not a render or creative acceptance.
+
+## C audio production pilot (opt-in)
+
+Read `docs/audio-production-c.md` for provider-neutral local audio preparation, segment captions, approved sound layers, content-addressed local recovery, and verified immutable B2 build assembly. Use an explicitly selected standard local voice or imported authorized audio; never invoke a paid service or clone without authorization. C remains opt-in; the legacy planning-only audio workflow is unchanged.
+
+## D review and delivery pilot (opt-in)
+
+Read `docs/review-delivery-d.md`. Managed B2/C renders now record a build/video-bound actual pre-render browser check. Collect evidence from the decoded MP4, then complete the structured review with real observations and evidence. Never infer listening or creative acceptance from metrics. Only an explicit owner approval bound to the final video and review permits a local delivery package. Use fresh builds for corrections; do not reuse stale review or approval. No publishing is performed.
 
 ## Default Workflow
 
@@ -60,14 +82,15 @@ Step 5 — HTML Composition  (→ index.html)
   Timeline must be paused. Key must match data-composition-id.
 
 Step 6 — QA Fix Loop  (→ lint output)
-  Run: npx hyperframes lint
-  Run: npx hyperframes validate  (if lint passes)
+  From the video project directory, run the installed pack's scripts/run-hyperframes.js with Node: lint (iteration), then check (required browser gate).
+  Read actual JSON; browserSkipped or non-passing check blocks rendering.
   On failure: apply fix from rules/common-errors-fix.md. Retry max 3 times.
   On 3rd failure: halt, output unresolved error to user.
 
 Step 7 — Render (if HyperFrames CLI available)
-  Draft: npx hyperframes render --quality draft --output output/<slug>/draft.mp4
-  Final (after user confirms draft): npx hyperframes render --quality high --output output/<slug>/final.mp4
+  From output/<slug>/, run the installed pack's scripts/run-hyperframes.js with Node: render draft.
+  Final (after user confirms draft): render final.
+  The runner rechecks before rendering and refuses to overwrite an existing output. File presence is not decoded-media or creative acceptance.
   If CLI not available: skip render, note in render-report.md.
 
 Step 8 — Render Report  (→ render-report.md)
@@ -85,8 +108,8 @@ Step 8 — Render Report  (→ render-report.md)
 - Do not promise cinema-grade 3D effects or character animation.
 - Do not replicate copyrighted brand identities, film styles, or specific influencer templates.
 - Do not skip the Capability Judge step before generating anything.
-- Do not skip brief.json or storyboard.json and jump directly to HTML.
-- Do not skip lint/validate before render.
+- For legacy projects, do not skip brief.json or storyboard.json. For managed B2/C/D, require the canonical STORYBOARD.md and director-project.json before authoring shot compositions.
+- Do not skip the pinned runner's browser check before render.
 - Do not write "video generated" or "render completed" without CLI evidence.
 - Do not rewrite the entire index.html during warm iteration — patch only affected scenes.
 - Do not use Math.random() or infinite repeat in GSAP timelines.
@@ -136,7 +159,7 @@ When user requests changes to an existing project:
 1. Locate affected scene(s) in storyboard.json by scene id.
 2. Locate corresponding HTML elements by id attribute.
 3. Apply surgical edits — do not regenerate the entire file.
-4. Re-run lint on modified file.
+4. Re-run the pinned runner's lint on the modified project; run check before rendering.
 5. Update storyboard.json in sync with any structural HTML changes.
 6. Output edit-instructions.md describing what changed and why.
 
@@ -146,13 +169,13 @@ When user requests changes to an existing project:
 
 | Dependency | Required for | Check command |
 |---|---|---|
-| Node.js >= 22 | HyperFrames CLI | `node --version` |
-| HyperFrames CLI | lint / preview / render | `npx hyperframes --version` |
+| Node.js >= 22.19.0 | HyperFrames candidate CLI | `node --version` |
+| HyperFrames CLI 0.10.18 | lint / check / snapshot / render | runner `doctor` |
 | FFmpeg | video encoding | `ffmpeg -version` |
-| Chromium | frame capture (auto-managed by HyperFrames) | `npx hyperframes doctor` |
+| Chromium | frame capture | runner `doctor` (JSON gate) |
 
 If environment check fails: generate source files only, note render as NOT EXECUTED in report.
-To run full check: `node scripts/check-env.js`
+To run full check: from the video project directory, `node <absolute-pack-path>/scripts/check-env.js`.
 
 ---
 

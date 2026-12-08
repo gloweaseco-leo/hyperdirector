@@ -63,7 +63,7 @@ Output: final.mp4
 
 ```bash
 # Install
-npm install -g agent-video-os
+review and provision the exact published package version separately
 
 # Initialize a project
 avos init my-video-project

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.19.0'
-      - run: node --test hyperdirector/tests/runtime.test.js hyperdirector/tests/director-plan.test.js hyperdirector/tests/director-compile.test.js hyperdirector/tests/legacy-starter.test.js hyperdirector/tests/audio-director.test.js hyperdirector/tests/review-delivery.test.js
+      - run: node --test hyperdirector/tests/runtime.test.js hyperdirector/tests/director-plan.test.js hyperdirector/tests/director-compile.test.js hyperdirector/tests/legacy-starter.test.js hyperdirector/tests/audio-director.test.js hyperdirector/tests/review-delivery.test.js scripts/install-pack.test.js
   published-cli-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -116,4 +116,51 @@ jobs:
         with:
           name: hd-review-evidence
           path: ${{ runner.temp }}/hd-review-evidence/
+          retention-days: 14
+
+  hermes-host-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: a6d60eda2aa6d0bf59189a79647ca8e35600a141
+          path: .hermes-upstream
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39
+        with:
+          enable-cache: false
+      - name: Install pinned Hermes core from upstream lock
+        working-directory: .hermes-upstream
+        run: uv sync --locked --python 3.14 --no-dev
+      - name: Stage tracked Skill candidate and scan with real Hermes
+        run: |
+          echo "HERMES_HOME=$RUNNER_TEMP/hd-hermes-home" >> "$GITHUB_ENV"
+          export HERMES_HOME="$RUNNER_TEMP/hd-hermes-home"
+          mkdir -p "$RUNNER_TEMP/hd-hermes-evidence"
+          node scripts/install-pack.js stage "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hd-candidate" "$(git rev-parse HEAD)"
+          cd .hermes-upstream
+          uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" scan "$RUNNER_TEMP/hd-candidate" "$RUNNER_TEMP/hd-hermes-evidence"
+      - name: Install and discover actual isolated Hermes Skill
+        run: |
+          export HYPERDIRECTOR_INSTALL_SOURCE="$GITHUB_WORKSPACE"
+          export HYPERDIRECTOR_INSTALL_SHA="$(git rev-parse HEAD)"
+          bash install.sh
+          bash install.sh
+          cd .hermes-upstream
+          uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" host "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
+          uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" terminal "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
+      - name: Retain actual host evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-hermes-evidence
+          path: ${{ runner.temp }}/hd-hermes-evidence/
           retention-days: 14

@@ -27,3 +27,14 @@ test('subtitle/voice timing and overlapping narration gate',()=>{
  const h=decorate(root,[{id:'s-a',local_path:'assets/audio/hd-s-a.wav',start_ms:250,end_ms:1250,track:2,gain_db:-6}],[{caption_id:'cap-s-a',start_ms:250,end_ms:1250,text:'Test < &'}],[640,360]);
  assert.match(h,/data-start="0.25" data-duration="1"/);assert.match(h,/Test &lt; &amp;/);assert.match(h,/data-track-kind="captions"/);
 });
+
+test('portable caption font is a declared approved dependency; caption has no nested timeline element',()=>{
+ const a=valid();a.caption_font_asset_id='font-a';
+ assert.throws(()=>validatePlan(plan,project,a),/licensed approved/);
+ const p={...project,assets:[{id:'font-a',kind:'font',origin:'licensed',rights:'approved',license:'OFL',license_path:'assets/fonts/license.txt',path:'assets/fonts/caption.woff2'}]};
+ const managed={...plan,frames:plan.frames.map(f=>({...f,asset_ids:['font-a']}))};
+ assert.doesNotThrow(()=>validatePlan(managed,p,a));
+ const root='<html><head></head><body><div>\n</div>\n<script>window.__timelines={}</script></body></html>';
+ const h=decorate(root,[],[{caption_id:'cap-a',start_ms:100,end_ms:1100,text:'Verify'}],[640,360],'assets/fonts/caption.woff2');
+ assert.match(h,/url\("assets\/fonts\/caption\.woff2"\)/);assert.doesNotMatch(h,/local\("Noto/);assert.doesNotMatch(h,/<p class="hd-cap-text"/);
+});

@@ -40,6 +40,12 @@ function noSecrets(x){
 function validatePlan(plan,project,audio){
  must(obj(audio)&&audio.schema_version===1&&audio.project_id===project.project_id,'audio-plan project/schema mismatch');noSecrets(audio);
  const shots=new Map(plan.frames.map(f=>[f.shot_id,f]));
+ if(audio.caption_font_asset_id!==undefined){
+  const font=project.assets?.find(f=>f.id===audio.caption_font_asset_id);
+  must(font?.kind==='font'&&font.rights==='approved'&&font.origin==='licensed'&&str(font.license)&&str(font.license_path),'caption font must be a licensed approved managed font asset');
+  safeRef(font.path);must(font.path.startsWith('assets/fonts/')&&/\.woff2$/i.test(font.path),'caption font must be local WOFF2');
+  must(plan.frames.every(f=>f.asset_ids.includes(font.id)),'caption font must be included in every shot dependency');
+ }
  for(const f of plan.frames)must(f.shot_id.length<=64&&/^scene[_-][a-z0-9_-]+$/.test(f.scene_id)&&!/^hd-(?:audio|cap)-/.test(f.shot_id),'shot/scene not compatible with audio manifest: '+f.shot_id);
  const profiles=unique(audio.voice_profiles,'id','voice profiles'),segments=unique(audio.segments,'segment_id','segments'),sound=unique(audio.sound,'id','sound');
  must(segments.size>0&&segments.size<=200&&sound.size<=100&&profiles.size<=30,'audio plan size unsupported');
@@ -128,13 +134,14 @@ const linear=db=>String(Number((10**(db/20)).toFixed(6)));
 function stamp(ms){
  return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(v=>String(v).padStart(2,'0')).join(':')+','+String(ms%1000).padStart(3,'0');
 }
-function decorate(html,clips,captions,canvas){
+function decorate(html,clips,captions,canvas,captionFont){
  const anchor='\n</div>\n<script>window.__timelines=';
  must(html.split(anchor).length===2,'unexpected B2 root anchor');
  const [w,h]=canvas,font=Math.max(16,Math.round(Math.min(w,h)*0.048));
  const audio=clips.map(c=>'<audio id="hd-audio-'+esc(c.id)+'" class="clip" src="'+esc(c.local_path)+'" data-start="'+sec(c.start_ms)+'" data-duration="'+sec(c.end_ms-c.start_ms)+'" data-track-index="'+c.track+'" data-volume="'+linear(c.gain_db)+'"'+(c.fade_in_ms?' data-fade-in="'+sec(c.fade_in_ms)+'"':'')+(c.fade_out_ms?' data-fade-out="'+sec(c.fade_out_ms)+'"':'')+'></audio>').join('\n');
- const style='<style>@font-face{font-family:HD-Caption-CJK;src:local("Noto Sans CJK SC")} .hd-cap{position:absolute;inset:0;z-index:30;pointer-events:none}.hd-cap-text{position:absolute;left:5%;right:5%;bottom:6%;margin:0;padding:6px 12px;text-align:center;color:#fff;background:#101820;border-radius:6px;font:600 '+font+'px/1.3 HD-Caption-CJK,Inter,sans-serif;white-space:pre-line;overflow-wrap:anywhere}</style>\n';
- const caption=captions.map(c=>'<div id="hd-cap-'+esc(c.caption_id)+'" class="clip hd-cap" data-start="'+sec(c.start_ms)+'" data-duration="'+sec(c.end_ms-c.start_ms)+'" data-track-index="1000" data-track-kind="captions"><p class="hd-cap-text">'+esc(c.text)+'</p></div>').join('\n');
+ const source=captionFont?'url("'+esc(captionFont)+'") format("woff2")':'local("Noto Sans CJK SC")';
+ const style='<style>@font-face{font-family:HD-Caption-CJK;src:'+source+'} .hd-cap-text{position:absolute;left:5%;right:5%;bottom:6%;z-index:30;pointer-events:none;margin:0;padding:6px 12px;text-align:center;color:#fff;background:#101820;border-radius:6px;font:600 '+font+'px/1.3 HD-Caption-CJK,Inter,sans-serif;white-space:pre-line;overflow-wrap:anywhere}</style>\n';
+ const caption=captions.map(c=>'<div id="hd-cap-'+esc(c.caption_id)+'" class="clip hd-cap-text" data-start="'+sec(c.start_ms)+'" data-duration="'+sec(c.end_ms-c.start_ms)+'" data-track-index="1000" data-track-kind="captions">'+esc(c.text)+'</div>').join('\n');
  return html.replace('</head>',style+'</head>').replace(anchor,'\n'+audio+'\n'+caption+anchor);
 }
 function verifyPrepared(root){
@@ -219,7 +226,9 @@ async function prepare(source,dest,cacheDir){
   json('caption-timeline.json',{project_id:project.project_id,version:'0.2.0',total_duration_ms:plan.total_duration_ms,captions});
   json('sound-manifest.json',{project_id:project.project_id,tracks:sounds,mix_policy:'fixed editorial gain; no automatic ducking/mastering'});
   write('captions.srt',Buffer.from(captions.map((c,i)=>(i+1)+'\n'+stamp(c.start_ms)+' --> '+stamp(c.end_ms)+'\n'+c.text+'\n').join('\n')));
-  write('index.html',Buffer.from(decorate(fs.readFileSync(path.join(build,'index.html'),'utf8'),clips,captions,base.canvas)),true);
+  const captionFont=audio.caption_font_asset_id?project.assets.find(f=>f.id===audio.caption_font_asset_id).path:undefined;
+  if(captionFont)must(Object.hasOwn(base.files,captionFont),'caption font missing from compiled asset inventory');
+  write('index.html',Buffer.from(decorate(fs.readFileSync(path.join(build,'index.html'),'utf8'),clips,captions,base.canvas,captionFont)),true);
   const receipt={schema_version:1,status:'prepared_not_rendered',project_id:project.project_id,run_id:runId,planned_duration_ms:plan.total_duration_ms,files:entries,jobs:state.jobs,limitations:['Segment-level caption timing, not word alignment or pronunciation review','Fixed gain; no mastering, automatic ducking or clipping guarantee','Declared rights and consent, not legal/authenticity verification','Retry reuses verified local artifacts, not a resumable renderer or paid-provider scheduler']};
   json('audio-receipt.json',receipt);
   verifyPrepared(build);

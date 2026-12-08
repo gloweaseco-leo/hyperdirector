@@ -193,12 +193,38 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/hd-runtime" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk python3-fonttools python3-brotli
-      - name: Render public-source editorial and buyer candidates
-        run: node scripts/editorial-pilots.js "$RUNNER_TEMP/hd-editorial"
-      - name: Retain public-safe draft evidence (no font binaries)
+      - name: Render corrected portrait editorial candidate
+        run: node scripts/editorial-pilots.js "$RUNNER_TEMP/hd-editorial-portrait" knowledge
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Provision explicit CPU neural voice candidate
+        run: |
+          sudo apt-get install -y --no-install-recommends espeak-ng libsndfile1
+          python -m venv "$RUNNER_TEMP/hd-voice"
+          "$RUNNER_TEMP/hd-voice/bin/python" -m pip install 'kokoro-onnx==0.6.0' 'soundfile==0.13.1'
+          "$RUNNER_TEMP/hd-voice/bin/python" -m pip check
+          mkdir -p "$RUNNER_TEMP/hd-voice-model"
+          cd "$RUNNER_TEMP/hd-voice-model"
+          curl --fail --location --retry 2 -o kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl --fail --location --retry 2 -o voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+          echo "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a  kokoro-v1.0.onnx" | sha256sum -c -
+          echo "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin" | sha256sum -c -
+          echo "HD_VOICE_PYTHON=$RUNNER_TEMP/hd-voice/bin/python" >> "$GITHUB_ENV"
+          echo "HD_VOICE_MODEL_DIR=$RUNNER_TEMP/hd-voice-model" >> "$GITHUB_ENV"
+      - name: Render actual English neural voice buyer candidate
+        run: node scripts/editorial-pilots.js "$RUNNER_TEMP/hd-editorial-voice" voice
+      - name: Retain portrait draft evidence (no font binaries)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hd-editorial-evidence
-          path: ${{ runner.temp }}/hd-editorial/evidence/
+          name: hd-portrait-evidence
+          path: ${{ runner.temp }}/hd-editorial-portrait/evidence/
+          retention-days: 14
+      - name: Retain voiced buyer evidence (no font or model binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-voice-editorial-evidence
+          path: ${{ runner.temp }}/hd-editorial-voice/evidence/
           retention-days: 14

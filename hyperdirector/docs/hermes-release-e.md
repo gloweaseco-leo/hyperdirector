@@ -12,7 +12,7 @@ Open the intended Hermes profile and confirm /hyperdirector resolves exactly onc
 
 ## Acceptance boundaries
 
-CI independently runs actual upstream scanner, catalog, skill_view and slash-message construction against an isolated profile, plus actual local terminal dispatch to an installed pack command. These are host interface tests, not an autonomous LLM turn. No API key or model inference is part of this job. Actual model routing, end-to-end autonomous authoring, platform-specific host setups and coexistence with a user's installed HyperFrames skill must still be validated on the intended host. If install/scanner fails, stop and record the exact blocker rather than weakening the guard.
+CI independently runs actual upstream scanner, catalog, skill_view and slash-message construction against an isolated profile, plus actual local terminal dispatch to installed pack validation, composition assembly, draft render and decoded review commands. These are host interface tests, not an autonomous LLM turn. No API key or model inference is part of this job. Actual model routing, end-to-end autonomous authoring, platform-specific host setups and coexistence with a user's installed HyperFrames skill must still be validated on the intended host. If install/scanner fails, stop and record the exact blocker rather than weakening the guard.
 
 Upstream pinned references:
 - https://github.com/NousResearch/hermes-agent/blob/v0.23.6/hermes_constants.py

@@ -22,6 +22,8 @@ These rules do NOT apply to:
 
 ## 2. File Generation Order (Hard Constraint)
 
+For an explicitly opted-in B2/C/D managed project, follow the managed contracts in `SKILL.md` and the linked B1/B2/C/D docs: canonical `STORYBOARD.md`, director-project sidecar, independently authored shot compositions, fresh compiled build and evidence-based review. Do not create a competing JSON timeline or directly edit a hashed build. The legacy order below governs legacy projects only.
+
 When generating a new video project, always produce files in this order:
 
 ```

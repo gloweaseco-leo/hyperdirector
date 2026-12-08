@@ -13,5 +13,10 @@ if [[ -z "$source" ]]; then
   source="$tmp/repo"
   git clone --depth 1 --branch "$branch" -- "$repo" "$source"
 fi
+actual="$(git -C "$source" rev-parse HEAD)"
+if [[ -n "$expected" && "$actual" != "$expected" ]]; then
+  echo "Reviewed commit mismatch; no installer executed." >&2
+  exit 1
+fi
 node "$source/scripts/install-pack.js" install "$source" "" "$expected"
 echo "Skill only. In the intended Hermes profile, use /hyperdirector. See docs/runtime-baseline.md before rendering."

@@ -14,6 +14,9 @@ try {
     git clone --depth 1 --branch $RepoBranch -- $RepoUrl $source
     if ($LASTEXITCODE -ne 0) { throw "git clone failed" }
   }
+  $actual = git -C $source rev-parse HEAD
+  if ($LASTEXITCODE -ne 0) { throw "source verification failed" }
+  if ($env:HYPERDIRECTOR_INSTALL_SHA -and $actual -ne $env:HYPERDIRECTOR_INSTALL_SHA) { throw "Reviewed commit mismatch; no installer executed" }
   # Pass the target explicitly so Windows PowerShell 5.1 cannot drop an empty positional argument.
   $script = Join-Path $source "scripts/install-pack.js"
   $target = node -e "console.log(require(process.argv[1]).installTarget())" $script

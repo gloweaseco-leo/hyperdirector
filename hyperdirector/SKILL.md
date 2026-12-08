@@ -108,7 +108,7 @@ Step 8 — Render Report  (→ render-report.md)
 - Do not promise cinema-grade 3D effects or character animation.
 - Do not replicate copyrighted brand identities, film styles, or specific influencer templates.
 - Do not skip the Capability Judge step before generating anything.
-- Do not skip brief.json or storyboard.json and jump directly to HTML.
+- For legacy projects, do not skip brief.json or storyboard.json. For managed B2/C/D, require the canonical STORYBOARD.md and director-project.json before authoring shot compositions.
 - Do not skip the pinned runner's browser check before render.
 - Do not write "video generated" or "render completed" without CLI evidence.
 - Do not rewrite the entire index.html during warm iteration — patch only affected scenes.

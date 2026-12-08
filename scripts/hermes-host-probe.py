@@ -64,5 +64,32 @@ elif mode == "terminal":
     payload=json.loads(raw["output"])
     assert payload["valid"] and payload["ready_for_engine_check"] is False
     print("HERMES_TERMINAL",json.dumps({"actual_terminal":True,"plan_valid":True,"pending_approval_blocks":True,"model_turn":"not_executed"}))
+elif mode == "render":
+    from tools.terminal_tool import terminal_tool
+    from tools.skills_tool import skill_view
+    assert json.loads(skill_view("hyperdirector", preprocess=False)).get("success")
+    src = out / "render-source"
+    src.mkdir()
+    (src/"compositions").mkdir()
+    (src/"STORYBOARD.md").write_text("---\nformat: 640x360\nmessage: Verify installed skill rendering\naudience: Technical users\n---\n\n## Frame 1 — Evidence\n- scene_id: scene-proof\n- shot_id: shot-proof\n- duration: 4s\n- status: animated\n- src: compositions/shot-proof.html\n- route: motion_graphics\n- asset_ids: none\n- claim_ids: none\n\nLocal test only.\n",encoding="utf-8")
+    (src/"brand.json").write_text('{"id":"host-demo","version":"1"}',encoding="utf-8")
+    (src/"director-project.json").write_text(json.dumps({"schema_version":1,"project_id":"host-render","goal":"Installed Skill render check","brand":{"id":"host-demo","version":"1","status":"approved","evidence":"Synthetic host test only","snapshot":"brand.json"},"assets":[],"claims":[]}),encoding="utf-8")
+    (src/"compositions/shot-proof.html").write_text('<template><style>#shot-proof{position:absolute;inset:0;background:#102a39;color:#fff;font-family:Inter,sans-serif}#shot-proof-title{position:absolute;left:52px;top:58px;margin:0;font-size:36px}#shot-proof-bar{position:absolute;left:52px;top:200px;width:536px;height:20px;background:#89dac0;transform-origin:left}</style><div id="shot-proof" data-composition-id="shot-proof" data-width="640" data-height="360"><h1 id="shot-proof-title">Installed Skill render</h1><div id="shot-proof-bar"></div></div><script>(()=>{const tl=gsap.timeline({paused:true});tl.fromTo("#shot-proof-bar",{scaleX:0.03},{scaleX:1,duration:4,ease:"none"},0);window.__timelines=window.__timelines||{};window.__timelines["shot-proof"]=tl;})();</script></template>',encoding="utf-8")
+    build = out / "render-build"
+    review = out / "render-review"
+    def terminal(name, args, cwd):
+        cmd = shlex.join(["env","HYPERDIRECTOR_RUNTIME_DIR="+os.environ["HYPERDIRECTOR_RUNTIME_DIR"],"HYPERFRAMES_NO_UPDATE_CHECK=1","HYPERFRAMES_SKIP_SKILLS=1","node",str(p/"scripts"/args[0]),*args[1:]])
+        response = json.loads(terminal_tool(cmd, timeout=180, workdir=str(cwd)))
+        save(name+".json",response)
+        assert response.get("exit_code")==0, (name,response)
+    terminal("host-compile",["compile-director.js",str(src),str(build)],src)
+    terminal("host-render",["run-hyperframes.js","render","draft"],build)
+    terminal("host-review",["review-delivery.js","collect",str(build),"draft",str(review)],build)
+    packet=json.loads((review/"review-packet.json").read_text())
+    movie=build/"draft.mp4"
+    assert packet["media"]["full_decode"] is True and packet["video"]["sha256"]==hashlib.sha256(movie.read_bytes()).hexdigest()
+    result={"actual_terminal":True,"installed_skill_compile":True,"render":True,"decoded_review":True,"duration_seconds":packet["media"]["duration_seconds"],"video_sha256":packet["video"]["sha256"],"model_turn":"not_executed","commercial_acceptance":"not_evaluated"}
+    save("hermes-render.json",result)
+    print("HERMES_RENDER",json.dumps(result))
 else:
     raise SystemExit("unknown probe")

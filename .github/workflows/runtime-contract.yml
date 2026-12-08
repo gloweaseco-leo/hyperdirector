@@ -157,6 +157,16 @@ jobs:
           cd .hermes-upstream
           uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" host "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
           uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" terminal "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
+      - name: Explicitly provision render dependencies for isolated Hermes
+        run: |
+          echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-host-runtime" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/hd-host-runtime" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          node "$RUNNER_TEMP/hd-host-runtime/node_modules/hyperframes/bin/hyperframes.mjs" browser ensure
+      - name: Actual Hermes terminal dispatch to installed Skill render and review
+        working-directory: .hermes-upstream
+        run: uv run --no-sync python "$GITHUB_WORKSPACE/scripts/hermes-host-probe.py" render "$HERMES_HOME/skills/hyperdirector" "$RUNNER_TEMP/hd-hermes-evidence"
       - name: Retain actual host evidence
         if: always()
         uses: actions/upload-artifact@v4

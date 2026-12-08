@@ -6,7 +6,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const ID=/^[a-z][a-z0-9_-]{0,79}$/;
 const ROUTES=['motion_graphics','source_media','generated_media','engineering_media'];
-const KINDS=['image','video','audio','lottie'];
+const KINDS=['image','video','audio','lottie','font'];
 const ORIGINS=['client_supplied','licensed','generated','synthetic','engineering','legacy_unknown'];
 const STATUS=['outline','built','animated'];
 const must=(condition,message)=>{if(!condition) throw new Error(message);};
@@ -99,6 +99,11 @@ function validate(root,text,project,{ready=false}={}){
     must(KINDS.includes(a.kind)&&ORIGINS.includes(a.origin),'invalid asset kind/origin: '+a.id);
     must(['pending','approved','restricted'].includes(a.rights),'invalid asset rights: '+a.id);
     if(a.path!==undefined)safeRelative(a.path,'asset path');
+    if(a.kind==='font'&&a.rights==='approved'){
+      must(a.origin==='licensed'&&string(a.license)&&string(a.license_path),'approved font requires license and local license evidence: '+a.id);
+      safeRelative(a.license_path,'font license path');
+      must(a.path?.startsWith('assets/fonts/')&&/\.woff2$/i.test(a.path)&&a.license_path.startsWith('assets/fonts/'),'font must be local WOFF2 with license in assets/fonts/');
+    }
     if(a.rights==='approved')must(a.origin!=='legacy_unknown'&&string(a.source)&&string(a.evidence)&&string(a.path),'approved asset requires known origin/source/evidence/path: '+a.id);
   });
   const claims=indexed(project.claims,'claims',c=>{
@@ -111,6 +116,7 @@ function validate(root,text,project,{ready=false}={}){
     for(const key of f.asset_ids){
       const a=assets.get(key);must(a,'dangling asset_id '+key+' in '+f.shot_id);
       if(a.rights!=='approved'||!present(root,a.path))blockers.push(f.shot_id+': asset not approved or missing: '+key);
+      if(a.kind==='font'&&a.rights==='approved'&&!present(root,a.license_path))blockers.push(f.shot_id+': font license file missing: '+key);
     }
     for(const key of f.claim_ids){
       const c=claims.get(key);must(c,'dangling claim_id '+key+' in '+f.shot_id);
@@ -139,7 +145,7 @@ function exportLegacy(brief,sb){
     const refs=[];
     must(s.assets===undefined||Array.isArray(s.assets),'legacy assets must be an array');
     for(const a of s.assets||[]){
-      must(object(a)&&KINDS.includes(a.type),'unsupported legacy asset kind');safeRelative(a.path,'legacy asset');
+      must(object(a)&&['image','video','audio','lottie'].includes(a.type),'unsupported legacy asset kind');safeRelative(a.path,'legacy asset');
       const key='asset-'+hash(a.type+'\0'+a.path);
       if(!assets.has(key))assets.set(key,{id:key,kind:a.type,origin:'legacy_unknown',rights:'pending',legacy_ref:a.path});
       if(!refs.includes(key))refs.push(key);

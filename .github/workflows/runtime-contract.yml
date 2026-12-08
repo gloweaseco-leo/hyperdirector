@@ -164,3 +164,31 @@ jobs:
           name: hd-hermes-evidence
           path: ${{ runner.temp }}/hd-hermes-evidence/
           retention-days: 14
+
+  public-editorial-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HYPERFRAMES_NO_UPDATE_CHECK: '1'
+      HYPERFRAMES_SKIP_SKILLS: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - name: Provision trusted render and font tools in runner
+        run: |
+          echo "HYPERDIRECTOR_RUNTIME_DIR=$RUNNER_TEMP/hd-runtime" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/hd-runtime" --save-exact hyperframes@0.10.18 @hyperframes/core@0.10.18 linkedom@0.18.12 gsap@3.12.5
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk python3-fonttools python3-brotli
+      - name: Render public-source editorial and buyer candidates
+        run: node scripts/editorial-pilots.js "$RUNNER_TEMP/hd-editorial"
+      - name: Retain public-safe draft evidence (no font binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-editorial-evidence
+          path: ${{ runner.temp }}/hd-editorial/evidence/
+          retention-days: 14

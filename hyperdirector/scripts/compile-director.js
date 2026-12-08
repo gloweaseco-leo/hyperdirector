@@ -76,6 +76,18 @@ function inspectShot(html,frame,assets,dimensions,parseHTML){
     used.add(ref);
   }
   if(frame.route!=='motion_graphics')must(used.size>0,'non-graphics shot must mount declared image/video: '+frame.shot_id);
+  // Local font faces are explicit licensed dependencies; historical local() faces remain supported.
+  const fontUsed=new Set();
+  for(const style of content.querySelectorAll('style')){
+    for(const face of style.textContent.matchAll(/@font-face\s*\{([^{}]*)\}/gi)){
+      for(const m of face[1].matchAll(/url\(\s*(['"]?)([^)'"\s]+)\1\s*\)/gi)){
+        const src=m[2];must(!/[\\:#?%]/.test(src)&&!src.startsWith('/'),'font must be a relative local source');
+        const ref=path.posix.normalize(path.posix.join(path.posix.dirname(frame.src),src));
+        must(allowed.get(ref)?.kind==='font','undeclared font source: '+ref);fontUsed.add(ref);
+      }
+    }
+  }
+  for(const a of allowed.values())if(a.kind==='font')must(fontUsed.has(a.path),'declared font not referenced in shot '+frame.shot_id);
   // B2 only checks explicit image/video src attributes, not arbitrary inline JS/CSS or authenticity.
   return [...used];
 }
@@ -105,7 +117,7 @@ async function compile(source,dest,injected){
     must(!seen.has(frame.src),'B2 requires distinct shot source: '+frame.src);seen.add(frame.src);
     const html=localFile(root,frame.src);add(frame.src,html);
     const used=inspectShot(html.toString('utf8'),frame,assets,dimensions,tools.parseHTML);
-    for(const key of frame.asset_ids){const a=assets.get(key);must(a.path.startsWith('assets/'),'B2 assets must be in assets/');must(a.path!=='assets/gsap.min.js','reserved runtime asset');must(['image','video'].includes(a.kind),'B2 supports image/video only');add(a.path,localFile(root,a.path));}
+    for(const key of frame.asset_ids){const a=assets.get(key);must(a.path.startsWith('assets/'),'B2 assets must be in assets/');must(a.path!=='assets/gsap.min.js','reserved runtime asset');must(['image','video','font'].includes(a.kind),'B2 supports image/video/licensed WOFF2 only');const bytes=localFile(root,a.path);if(a.kind==='font'){must(bytes.subarray(0,4).toString('ascii')==='wOF2','invalid WOFF2 header');add(a.license_path,localFile(root,a.license_path));}add(a.path,bytes);}
     refs.set(frame.shot_id,used);
   }
   must(!entries.has('index.html')&&!entries.has('compile-receipt.json'),'reserved generated output paths');

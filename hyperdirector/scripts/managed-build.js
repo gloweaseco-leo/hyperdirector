@@ -57,7 +57,7 @@ function snapshotBuild(dir){
   must(f.shot_id===b.shot_id&&f.scene_id===b.scene_id&&f.src===b.src&&f.start_ms===b.start_ms&&f.end_ms===b.end_ms,'receipt/plan shot mismatch: '+f.shot_id);
   need(f.src);
   for(const id of f.asset_ids){
-   const a=project.assets.find(a=>a.id===id);must(a,'missing declared asset '+id);need(a.path);
+   const a=project.assets.find(a=>a.id===id);must(a,'missing declared asset '+id);need(a.path);if(a.kind==='font')need(a.license_path);
   }
  }
  if(audio){

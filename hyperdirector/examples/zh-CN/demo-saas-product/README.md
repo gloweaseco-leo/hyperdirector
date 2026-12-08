@@ -72,7 +72,7 @@ open output/index.html
 
 ```bash
 # 1. 安装依赖
-npm install -g hyperframes
+see the explicit pinned runtime procedure in docs/runtime-baseline.md
 
 # 2. 检查环境
 node hyperdirector/scripts/check-env.js

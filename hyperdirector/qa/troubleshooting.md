@@ -23,7 +23,7 @@
 
 ```
 ✗ HyperFrames CLI    NOT FOUND
-  → Run: npm install -g hyperframes
+  → Run: see the explicit pinned runtime procedure in docs/runtime-baseline.md
 ```
 
 或执行任何 `npx hyperframes` 命令时报 `command not found`。
@@ -34,7 +34,7 @@
 
 ```bash
 # 全局安装
-npm install -g hyperframes
+see the explicit pinned runtime procedure in docs/runtime-baseline.md
 
 # 验证安装
 npx hyperframes --version

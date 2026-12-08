@@ -19,3 +19,7 @@ Upstream pinned references:
 - https://github.com/NousResearch/hermes-agent/blob/v0.23.6/tools/skills_tool.py
 - https://github.com/NousResearch/hermes-agent/blob/v0.23.6/agent/skill_commands.py
 - https://github.com/NousResearch/hermes-agent/blob/v0.23.6/tools/skills_guard.py
+
+## Historical installer security finding
+
+The first actual Hermes scanner run rejected the old install guides because they contained download-and-execute examples, and flagged floating npm installs. The operational guides now direct the operator to reviewed, pinned provisioning; no scanner option was changed. Structural file-count and informational references are recorded in the scan report. A safe verdict is not a supply-chain guarantee.

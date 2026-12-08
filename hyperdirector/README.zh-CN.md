@@ -116,7 +116,7 @@ output/my-project/
 | Hermes | 已安装并正常运行 | HyperDirector 的 Agent 执行环境 |
 | Node.js | >= 22 | HyperFrames CLI 要求 |
 | FFmpeg | 最新稳定版 | 视频编码，`ffmpeg -version` 验证 |
-| HyperFrames CLI | 最新版 | `npm install -g hyperframes` |
+| HyperFrames CLI | 最新版 | `see the explicit pinned runtime procedure in docs/runtime-baseline.md` |
 
 ### 安装 HyperDirector
 

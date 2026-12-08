@@ -62,7 +62,7 @@ function validatePlan(plan,project,audio){
   const transcript=v.provider==='espeak-ng'?s.text:s.transcript;
   must(str(transcript)&&transcript.length<=500,'transcript required for imported audio');
   // Segment-level subtitles only. Long lines need editorial splitting before synthesis.
-  const cjk=/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(transcript);
+  const cjk=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(transcript);
   must(Array.from(transcript.replace(/\n/g,'')).length<=(cjk?36:80)&&transcript.split('\n').length<=2,'split long narration into readable segments');
   must(!/[\r\t]/.test(transcript),'invalid subtitle whitespace');
   if(v.provider==='local_file')must(str(s.source_path)&&str(s.source),'imported narration needs file and provenance');

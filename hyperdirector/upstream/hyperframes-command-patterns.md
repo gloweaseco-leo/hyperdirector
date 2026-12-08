@@ -21,7 +21,7 @@ node --version
 ```bash
 npx hyperframes --version
 # Expected: version string, e.g. "hyperframes/0.x.x"
-# If not found: output "HyperFrames CLI not installed. Run: npm install -g hyperframes"
+# If not found: output "HyperFrames CLI not installed. Run: see the explicit pinned runtime procedure in docs/runtime-baseline.md"
 ```
 
 ### Run HyperFrames doctor
@@ -255,7 +255,7 @@ Status: NOT EXECUTED
 Reason: HyperFrames CLI not found on this system.
 
 To render this project:
-1. Install HyperFrames: npm install -g hyperframes (requires Node.js >= 22)
+1. Install HyperFrames: see the explicit pinned runtime procedure in docs/runtime-baseline.md (requires Node.js >= 22)
 2. Install FFmpeg: https://ffmpeg.org/download.html
 3. Run: npx hyperframes render --quality high --output output/final.mp4
 
